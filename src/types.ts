@@ -1,0 +1,30 @@
+export type ArtworkCategory = 'Portre' | 'Natürmort & Doğa' | 'Eskiz'
+
+export interface Artwork {
+  id: string
+  title: string
+  category: ArtworkCategory
+  year: string
+  dimensions: string
+  medium: string
+  paper: string
+  image: string
+  story: string
+  availableForCommission?: boolean
+}
+
+export type StockStatus = 'Stokta' | 'Sipariş Üzerine' | 'Satıldı'
+
+export interface BagProduct {
+  id: string
+  name: string
+  category: string
+  price: number
+  status: StockStatus
+  material: string
+  dimensions: string
+  colorNote: string
+  care: string
+  images: string[]
+  description: string
+}

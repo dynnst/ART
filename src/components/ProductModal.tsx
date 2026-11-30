@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react'
+import { X, MessageCircle, CheckCircle2 } from 'lucide-react'
+import { InstagramIcon } from './Icons'
+import type { BagProduct } from '../types'
+import { buildWhatsAppLink, siteConfig } from '../data/siteConfig'
+import { formatPrice } from './ShopSection'
+
+interface ProductModalProps {
+  product: BagProduct | null
+  onClose: () => void
+}
+
+export function ProductModal({ product, onClose }: ProductModalProps) {
+  const [activeImage, setActiveImage] = useState(0)
+
+  useEffect(() => {
+    setActiveImage(0)
+  }, [product?.id])
+
+  useEffect(() => {
+    if (!product) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [product, onClose])
+
+  if (!product) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        className="relative grid max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-[#FAF8F5] shadow-2xl md:grid-cols-12"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Kapat"
+          className="absolute right-3 top-3 z-20 rounded-full bg-white/90 p-2 text-stone-700 shadow-sm hover:bg-white hover:text-black"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        {/* Product image */}
+        <div className="flex flex-col bg-stone-100 p-4 md:col-span-6">
+          <div className="aspect-square overflow-hidden rounded-xl bg-white">
+            <img
+              src={product.images[activeImage] ?? product.images[0]}
+              alt={product.name}
+              className="h-full w-full object-cover"
+            />
+          </div>
+
+          {product.images.length > 1 && (
+            <div className="mt-3 flex gap-2 overflow-x-auto">
+              {product.images.map((img, idx) => (
+                <button
+                  key={img}
+                  type="button"
+                  onClick={() => setActiveImage(idx)}
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${
+                    activeImage === idx ? 'border-[#8B5E3C]' : 'border-transparent opacity-70'
+                  }`}
+                >
+                  <img src={img} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Product info */}
+        <div className="flex flex-col justify-between overflow-y-auto p-6 md:col-span-6 md:p-8">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
+                {product.category}
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-600">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                {product.status}
+              </span>
+            </div>
+
+            <h3 className="font-display mt-2 text-3xl font-semibold text-[#1C1B1A]">
+              {product.name}
+            </h3>
+
+            <div className="mt-3 text-2xl font-bold text-[#1C1B1A]">
+              {formatPrice(product.price)}
+            </div>
+
+            <p className="mt-4 text-sm leading-relaxed text-stone-600">{product.description}</p>
+
+            <dl className="mt-6 space-y-3 border-t border-stone-200 pt-4 text-sm">
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-stone-400">Malzeme</dt>
+                <dd className="font-medium text-stone-800">{product.material}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-stone-400">Ölçüler</dt>
+                <dd className="font-medium text-stone-800">{product.dimensions}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-stone-400">Renk</dt>
+                <dd className="font-medium text-stone-800">{product.colorNote}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-stone-400">Bakım</dt>
+                <dd className="text-xs leading-relaxed text-stone-600">{product.care}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="mt-7 flex flex-col gap-2.5 border-t border-stone-200 pt-5">
+            <a
+              href={buildWhatsAppLink(
+                `Merhaba, "${product.name}" (${formatPrice(product.price)}) ürününü sipariş vermek istiyorum.`
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1B1A] px-5 py-3 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp ile Sipariş Ver
+            </a>
+            <a
+              href={`https://instagram.com/${siteConfig.instagramHandle}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-5 py-2.5 text-xs font-medium text-stone-700 transition-colors hover:border-stone-500"
+            >
+              <InstagramIcon className="h-4 w-4" />
+              Instagram üzerinden yaz
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

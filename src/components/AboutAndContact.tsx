@@ -1,0 +1,170 @@
+import { useState, type FormEvent } from 'react'
+import { Mail, MapPin, MessageCircle, Send } from 'lucide-react'
+import { InstagramIcon } from './Icons'
+import { siteConfig, buildWhatsAppLink } from '../data/siteConfig'
+
+export function AboutAndContact() {
+  const [name, setName] = useState('')
+  const [topic, setTopic] = useState('Özel Karakalem Portre')
+  const [note, setNote] = useState('')
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    const text = `Merhaba, ben ${name || 'ziyaretçi'}. Konu: ${topic}. ${note}`
+    window.open(buildWhatsAppLink(text), '_blank', 'noopener,noreferrer')
+  }
+
+  return (
+    <>
+      <section id="hakkimda" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
+              <img
+                src="/images/drawing-stilllife.jpg"
+                alt="Atölye çalışması"
+                className="aspect-[4/4] w-full rounded-xl object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
+              03 / Hikâye &amp; Süreç
+            </span>
+            <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[#1C1B1A] sm:text-4xl">
+              {siteConfig.aboutTitle}
+            </h2>
+            <div className="mt-5 space-y-4 text-sm leading-relaxed text-stone-600 sm:text-base">
+              {siteConfig.aboutParagraphs.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+
+            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-stone-200 pt-6">
+              <div>
+                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">%100</div>
+                <div className="text-xs text-stone-500">El Yapımı Üretim</div>
+              </div>
+              <div>
+                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Özgün</div>
+                <div className="text-xs text-stone-500">Kişiye Özel Tasarım</div>
+              </div>
+              <div>
+                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Doğal</div>
+                <div className="text-xs text-stone-500">Pamuk &amp; Rafya İpler</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="iletisim"
+        className="border-t border-stone-200/80 bg-[#1C1B1A] py-16 text-[#FAF8F5] md:py-24"
+      >
+        <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="lg:col-span-5">
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C89B7B]">
+              04 / İletişim &amp; Özel Sipariş
+            </span>
+            <h2 className="font-display mt-2 text-3xl font-semibold sm:text-4xl">
+              Birlikte Üretelim
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-stone-300">
+              Özel portre siparişi, beğendiğiniz bir karakalem çalışma veya istediğiniz renkte örme çanta için mesaj gönderebilirsiniz.
+            </p>
+
+            <div className="mt-8 space-y-4 text-sm text-stone-300">
+              <div className="flex items-center gap-3">
+                <MapPin className="h-4 w-4 text-[#C89B7B]" />
+                <span>{siteConfig.location}</span>
+              </div>
+              <a
+                href={`mailto:${siteConfig.email}`}
+                className="flex items-center gap-3 hover:text-white"
+              >
+                <Mail className="h-4 w-4 text-[#C89B7B]" />
+                <span>{siteConfig.email}</span>
+              </a>
+              <a
+                href={`https://instagram.com/${siteConfig.instagramHandle}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 hover:text-white"
+              >
+                <InstagramIcon className="h-4 w-4 text-[#C89B7B]" />
+                <span>@{siteConfig.instagramHandle}</span>
+              </a>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm lg:col-span-7 lg:p-8"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-stone-300">
+                  Adınız Soyadınız
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Örn. Ayşe Yılmaz"
+                  className="w-full rounded-xl border border-white/15 bg-black/25 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-[#C89B7B] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-stone-300">
+                  Konu
+                </label>
+                <select
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  className="w-full rounded-xl border border-white/15 bg-[#252321] px-4 py-2.5 text-sm text-white focus:border-[#C89B7B] focus:outline-none"
+                >
+                  <option value="Özel Karakalem Portre">Özel Karakalem Portre</option>
+                  <option value="Örme Çanta Siparişi">Örme Çanta Siparişi</option>
+                  <option value="Mevcut Eser Hakkında Bilgi">Mevcut Eser Hakkında Bilgi</option>
+                  <option value="Diğer">Diğer</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <label className="mb-1.5 block text-xs font-medium text-stone-300">
+                Mesajınız / İstediğiniz Detaylar
+              </label>
+              <textarea
+                rows={4}
+                required
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Boyut, renk tercihi veya teslimat zamanı gibi detayları paylaşabilirsiniz..."
+                className="w-full rounded-xl border border-white/15 bg-black/25 px-4 py-2.5 text-sm text-white placeholder:text-stone-500 focus:border-[#C89B7B] focus:outline-none"
+              />
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <span className="inline-flex items-center gap-1.5 text-xs text-stone-400">
+                <MessageCircle className="h-3.5 w-3.5" />
+                Form doğrudan WhatsApp mesajı olarak açılır.
+              </span>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-full bg-[#C89B7B] px-6 py-2.5 text-sm font-medium text-[#1C1B1A] transition-colors hover:bg-[#d8af91]"
+              >
+                <Send className="h-4 w-4" />
+                Mesaj Gönder
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </>
+  )
+}

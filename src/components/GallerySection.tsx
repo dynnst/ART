@@ -1,0 +1,105 @@
+import { useState } from 'react'
+import { ZoomIn } from 'lucide-react'
+import { artworks } from '../data/artworks'
+import type { Artwork, ArtworkCategory } from '../types'
+
+interface GallerySectionProps {
+  onSelectArtwork: (artwork: Artwork) => void
+}
+
+const categories: ('Tümü' | ArtworkCategory)[] = [
+  'Tümü',
+  'Portre',
+  'Natürmort & Doğa',
+  'Eskiz',
+]
+
+export function GallerySection({ onSelectArtwork }: GallerySectionProps) {
+  const [activeCategory, setActiveCategory] = useState<'Tümü' | ArtworkCategory>('Tümü')
+
+  const filtered =
+    activeCategory === 'Tümü'
+      ? artworks
+      : artworks.filter((item) => item.category === activeCategory)
+
+  return (
+    <section id="karakalem" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
+      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div>
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
+            01 / Dijital Sergi
+          </span>
+          <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[#1C1B1A] sm:text-4xl">
+            Karakalem Çalışmaları
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-stone-600 sm:text-base">
+            Detayları ve kâğıt dokusunu yakından incelemek için herhangi bir çalışmaya tıklayabilirsiniz.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => {
+            const isActive = activeCategory === cat
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all sm:text-sm ${
+                  isActive
+                    ? 'bg-[#1C1B1A] text-[#FAF8F5]'
+                    : 'border border-stone-300 bg-white text-stone-700 hover:border-stone-400'
+                }`}
+              >
+                {cat}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((art) => (
+          <article
+            key={art.id}
+            onClick={() => onSelectArtwork(art)}
+            className="group cursor-pointer overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+          >
+            <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
+              <img
+                src={art.image}
+                alt={art.title}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/55 via-black/10 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <div className="flex w-full items-center justify-between text-white">
+                  <span className="text-xs font-medium">{art.dimensions}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-sm">
+                    <ZoomIn className="h-3.5 w-3.5" />
+                    İncele
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-[#8B5E3C]">
+                  {art.category}
+                </span>
+                <span className="text-xs text-stone-400">{art.year}</span>
+              </div>
+              <h3 className="font-display mt-1 text-xl font-semibold text-[#1C1B1A]">
+                {art.title}
+              </h3>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600">
+                {art.medium}
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}

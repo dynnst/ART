@@ -1,0 +1,163 @@
+import { useEffect, useState } from 'react'
+import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
+import type { Artwork } from '../types'
+import { buildWhatsAppLink } from '../data/siteConfig'
+
+interface LightboxModalProps {
+  artwork: Artwork | null
+  artworks: Artwork[]
+  onClose: () => void
+  onNavigate: (artwork: Artwork) => void
+}
+
+export function LightboxModal({ artwork, artworks, onClose, onNavigate }: LightboxModalProps) {
+  const [zoomed, setZoomed] = useState(false)
+
+  useEffect(() => {
+    setZoomed(false)
+  }, [artwork?.id])
+
+  useEffect(() => {
+    if (!artwork) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowRight') {
+        const idx = artworks.findIndex((a) => a.id === artwork.id)
+        const next = artworks[(idx + 1) % artworks.length]
+        if (next) onNavigate(next)
+      }
+      if (e.key === 'ArrowLeft') {
+        const idx = artworks.findIndex((a) => a.id === artwork.id)
+        const prev = artworks[(idx - 1 + artworks.length) % artworks.length]
+        if (prev) onNavigate(prev)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [artwork, artworks, onClose, onNavigate])
+
+  if (!artwork) return null
+
+  const currentIndex = artworks.findIndex((a) => a.id === artwork.id)
+  const prevArt = artworks[(currentIndex - 1 + artworks.length) % artworks.length]
+  const nextArt = artworks[(currentIndex + 1) % artworks.length]
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        className="relative grid max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-[#FAF8F5] shadow-2xl lg:grid-cols-12"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close button */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Kapat"
+          className="absolute right-3 top-3 z-20 rounded-full bg-white/90 p-2 text-stone-700 shadow-sm transition-colors hover:bg-white hover:text-black"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        {/* Image viewport with zoom */}
+        <div className="relative flex items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:min-h-[540px]">
+          <img
+            src={artwork.image}
+            alt={artwork.title}
+            onClick={() => setZoomed((z) => !z)}
+            className={`max-h-[68vh] cursor-zoom-in rounded-lg object-contain transition-transform duration-300 lg:max-h-[82vh] ${
+              zoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
+            }`}
+          />
+
+          <div className="absolute bottom-4 left-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setZoomed((z) => !z)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/80"
+            >
+              {zoomed ? (
+                <>
+                  <ZoomOut className="h-3.5 w-3.5" /> Uzaklaştır
+                </>
+              ) : (
+                <>
+                  <ZoomIn className="h-3.5 w-3.5" /> Dokuyu Yakınlaştır
+                </>
+              )}
+            </button>
+          </div>
+
+          {artworks.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate(prevArt)}
+                aria-label="Önceki çalışma"
+                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/80"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate(nextArt)}
+                aria-label="Sonraki çalışma"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/80"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Artwork details */}
+        <div className="flex flex-col justify-between overflow-y-auto p-6 lg:col-span-4 lg:p-8">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
+              {artwork.category} • {artwork.year}
+            </span>
+            <h3 className="font-display mt-2 text-3xl font-semibold text-[#1C1B1A]">
+              {artwork.title}
+            </h3>
+            <p className="mt-4 text-sm leading-relaxed text-stone-600">{artwork.story}</p>
+
+            <dl className="mt-6 space-y-3 border-t border-stone-200 pt-5 text-sm">
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-stone-400">Boyut</dt>
+                <dd className="font-medium text-stone-800">{artwork.dimensions}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-stone-400">Teknik</dt>
+                <dd className="font-medium text-stone-800">{artwork.medium}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-stone-400">Kâğıt</dt>
+                <dd className="font-medium text-stone-800">{artwork.paper}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="mt-8 border-t border-stone-200 pt-5">
+            <a
+              href={buildWhatsAppLink(
+                `Merhaba, "${artwork.title}" (${artwork.dimensions}) adlı karakalem çalışmanız hakkında bilgi almak istiyorum.`
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1B1A] px-5 py-3 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {artwork.availableForCommission
+                ? 'Benzer Özel Çizim Talep Et'
+                : 'Çalışma Hakkında Sor'}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
