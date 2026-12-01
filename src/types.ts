@@ -8,8 +8,16 @@ export interface Artwork {
   paper: string
   price?: number
   image: string
+  images?: string[]
   story: string
   availableForCommission?: boolean
+}
+
+export function getArtworkImages(artwork: Artwork): string[] {
+  if (artwork.images && artwork.images.length > 0) {
+    return artwork.images
+  }
+  return artwork.image ? [artwork.image] : []
 }
 
 export type StockStatus = 'Stokta' | 'Sipariş Üzerine' | 'Satıldı'

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ZoomIn } from 'lucide-react'
+import { Images, ZoomIn } from 'lucide-react'
 import { assetUrl } from '../data/siteConfig'
 import { formatPrice } from './ShopSection'
-import type { Artwork } from '../types'
+import { getArtworkImages, type Artwork } from '../types'
 
 interface GallerySectionProps {
   artworks: Artwork[]
@@ -40,7 +40,7 @@ export function GallerySection({
             01 / Dijital Sergi
           </span>
           <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[#1C1B1A] sm:text-4xl">
-            Karakalem Çalışmaları
+            Karakalem &amp; El Sanatları
           </h2>
           <p className="mt-2 max-w-xl text-sm text-stone-600 sm:text-base">
             Detayları ve kâğıt dokusunu yakından incelemek için herhangi bir çalışmaya tıklayabilirsiniz.
@@ -74,58 +74,68 @@ export function GallerySection({
         </div>
       ) : (
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((art) => (
-            <article
-              key={art.id}
-              className="group overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-            >
-              <button
-                type="button"
-                onClick={() => onSelectArtwork(art)}
-                className="block w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
+          {filtered.map((art) => {
+            const artImages = getArtworkImages(art)
+            const coverImage = artImages[0] || ''
+            return (
+              <article
+                key={art.id}
+                className="group overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
               >
-                <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
-                  <img
-                    src={assetUrl(art.image, previewOverrides)}
-                    alt={art.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/55 via-black/10 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                    <div className="flex w-full items-center justify-between text-white">
-                      <span className="text-xs font-medium">{art.dimensions}</span>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-sm">
-                        <ZoomIn className="h-3.5 w-3.5" />
-                        İncele
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-[#8B5E3C]">
-                      {art.category}
-                    </span>
-                    <span className="text-xs text-stone-400">{art.year}</span>
-                  </div>
-                  <div className="mt-1 flex items-start justify-between gap-2">
-                    <h3 className="font-display text-xl font-semibold text-[#1C1B1A]">
-                      {art.title}
-                    </h3>
-                    {art.price != null && art.price > 0 && (
-                      <span className="shrink-0 rounded-lg bg-[#FAF8F5] px-2 py-0.5 text-sm font-semibold text-[#1C1B1A]">
-                        {formatPrice(art.price)}
+                <button
+                  type="button"
+                  onClick={() => onSelectArtwork(art)}
+                  className="block w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
+                >
+                  <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
+                    <img
+                      src={assetUrl(coverImage, previewOverrides)}
+                      alt={art.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    {artImages.length > 1 && (
+                      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                        <Images className="h-3 w-3" />
+                        {artImages.length}
                       </span>
                     )}
+                    <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/55 via-black/10 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                      <div className="flex w-full items-center justify-between text-white">
+                        <span className="text-xs font-medium">{art.dimensions}</span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-sm">
+                          <ZoomIn className="h-3.5 w-3.5" />
+                          İncele
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600">
-                    {art.medium}
-                  </p>
-                </div>
-              </button>
-            </article>
-          ))}
+
+                  <div className="p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-[#8B5E3C]">
+                        {art.category}
+                      </span>
+                      <span className="text-xs text-stone-400">{art.year}</span>
+                    </div>
+                    <div className="mt-1 flex items-start justify-between gap-2">
+                      <h3 className="font-display text-xl font-semibold text-[#1C1B1A]">
+                        {art.title}
+                      </h3>
+                      {art.price != null && art.price > 0 && (
+                        <span className="shrink-0 rounded-lg bg-[#FAF8F5] px-2 py-0.5 text-sm font-semibold text-[#1C1B1A]">
+                          {formatPrice(art.price)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600">
+                      {art.medium}
+                    </p>
+                  </div>
+                </button>
+              </article>
+            )
+          })}
         </div>
       )}
     </section>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ShoppingBag, MessageCircle, Eye } from 'lucide-react'
+import { ShoppingBag, MessageCircle, Eye, Images } from 'lucide-react'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 import type { BagProduct, SiteConfig, StockStatus } from '../types'
 
@@ -145,6 +145,12 @@ export function ShopSection({
                     >
                       {product.status}
                     </span>
+                    {product.images.length > 1 && (
+                      <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                        <Images className="h-3 w-3" />
+                        {product.images.length}
+                      </span>
+                    )}
                   </button>
 
                   <div className="flex flex-1 flex-col justify-between p-5">

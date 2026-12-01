@@ -46,9 +46,13 @@ content:
             label: Fiyat (TL - İsteğe Bağlı)
             type: number
           - name: image
-            label: Çalışma Görseli
+            label: Kapak Görseli
             type: image
             required: true
+          - name: images
+            label: Tüm Görseller
+            type: image
+            list: true
           - name: story
             label: Hikâye / Açıklama
             type: text

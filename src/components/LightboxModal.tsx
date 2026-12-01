@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
-import type { Artwork, SiteConfig } from '../types'
+import { getArtworkImages, type Artwork, type SiteConfig } from '../types'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 import { formatPrice } from './ShopSection'
 
@@ -22,9 +22,11 @@ export function LightboxModal({
   onNavigate,
 }: LightboxModalProps) {
   const [zoomed, setZoomed] = useState(false)
+  const [activeImageIndex, setActiveImageIndex] = useState(0)
 
   useEffect(() => {
     setZoomed(false)
+    setActiveImageIndex(0)
   }, [artwork?.id])
 
   useEffect(() => {
@@ -59,6 +61,8 @@ export function LightboxModal({
   const currentIndex = artworks.findIndex((a) => a.id === artwork.id)
   const prevArt = artworks[(currentIndex - 1 + artworks.length) % artworks.length]
   const nextArt = artworks[(currentIndex + 1) % artworks.length]
+  const images = getArtworkImages(artwork)
+  const currentImg = images[activeImageIndex] || images[0] || ''
 
   return (
     <div
@@ -80,15 +84,41 @@ export function LightboxModal({
         </button>
 
         {/* Image viewport with zoom */}
-        <div className="relative flex items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:min-h-[540px]">
+        <div className="relative flex flex-col items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:min-h-[540px]">
           <img
-            src={assetUrl(artwork.image, previewOverrides)}
+            src={assetUrl(currentImg, previewOverrides)}
             alt={artwork.title}
             onClick={() => setZoomed((z) => !z)}
-            className={`max-h-[68vh] cursor-zoom-in rounded-lg object-contain transition-transform duration-300 lg:max-h-[82vh] ${
+            className={`max-h-[62vh] cursor-zoom-in rounded-lg object-contain transition-transform duration-300 lg:max-h-[72vh] ${
               zoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
             }`}
           />
+
+          {images.length > 1 && (
+            <div className="mt-3 flex max-w-full gap-2 overflow-x-auto px-2 py-1">
+              {images.map((img, idx) => (
+                <button
+                  key={`${img}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setActiveImageIndex(idx)
+                    setZoomed(false)
+                  }}
+                  className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
+                    activeImageIndex === idx
+                      ? 'border-[#C89B7B] opacity-100'
+                      : 'border-transparent opacity-60 hover:opacity-90'
+                  }`}
+                >
+                  <img
+                    src={assetUrl(img, previewOverrides)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="absolute bottom-4 left-4 flex items-center gap-2">
             <button
