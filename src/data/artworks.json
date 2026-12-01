@@ -8,6 +8,23 @@
   ],
   "items": [
     {
+      "id": "art-1796144858527",
+      "title": "Bahar Çiçeği Motifli Mor-Hardal İğne Oyası Pudra Yazma",
+      "category": "İğne Oyası",
+      "year": "2026",
+      "dimensions": "100*100",
+      "medium": "Geleneksel El İşçiliği İğne Oyası (Zürafa Üzeri Keloğlan / Çilek / Badem Motifi ve Pırpır Tekniği)",
+      "paper": "1. Sınıf Pamuklu Cenk/Reyyan Desenli Yazma, Suni İpek / Polyester Oya İpliği (Mürdüm, Hardal Sarısı ve Yeşil Tonları",
+      "price": 3200,
+      "image": "/images/1796144862223-img-20180715-wa0001.jpg",
+      "images": [
+        "/images/1796144862223-img-20180715-wa0001.jpg",
+        "/images/1796144862223-img-20180715-wa0000.jpg"
+      ],
+      "story": "Pudra pembe zemin üzerine mürdüm ve hardal sarısı tonlarında el işçiliği iğne oyasıyla hazırlanan özel tasarım yazmamız, zarafeti ve kusursuz işçiliğiyle stilinize değer katıyor. Çeyiz ve hediye alternatifi olarak kaçırılmayacak eşsiz bir parça",
+      "availableForCommission": true
+    },
+    {
       "id": "art-1796143029836",
       "title": "Hasır Dokulu Yıldız Motifli Taba Deri Kapaklı El ve Omuz Çantası",
       "category": "El Örgüsü Çantalar",
@@ -18,7 +35,10 @@
       "image": "/images/1796143032578-1788359103327.png",
       "story": "Tamamen el işçiliğiyle yıldız örgü tekniği kullanılarak hazırlanan hasır dokulu çantamız, şık taba deri kapağı ve rose gold kilidiyle göz kamaştırıyor. Hem elde hem omuzda kullanıma uygun fonksiyonel tasarımıyla günün her anında yanınızda.",
       "availableForCommission": true,
-      "price": 2500
+      "price": 2500,
+      "images": [
+        "/images/1796143032578-1788359103327.png"
+      ]
     },
     {
       "id": "art-1796142360605",
@@ -31,7 +51,10 @@
       "image": "/images/1796142528622-gemini_generated_image_psadztpsadztpsad.jpg",
       "story": "Gelenekten Geleceğe Uzanan İlmek İlmek Zarafet\n\nHer bir ilmeğinde sabır, sevgi ve yılların ustalığı saklı... Geleneksel el sanatlarımızın en zarif temsilcisi olan el emeği oyalarımızı, modern dokunuşlar ve özenle seçilmiş kumaşlarla buluşturuyoruz. Çeyiz sandıklarının en kıymetli parçası olmaya aday yazmalarımız, günlük şıklığınıza da geleneksel bir zarafet katmak için tasarlandı. Tamamı el işçiliğiyle hazırlanan koleksiyonumuzda, her zevke ve her renge uygun eşsiz motifleri keşfedin; emeğin en güzel halini üzerinizde taşıyın.",
       "availableForCommission": true,
-      "price": 3000
+      "price": 3000,
+      "images": [
+        "/images/1796142528622-gemini_generated_image_psadztpsadztpsad.jpg"
+      ]
     },
     {
       "id": "art-1796127300034",
@@ -44,7 +67,10 @@
       "image": "/images/1796127303581-1000105061.jpg",
       "story": "",
       "availableForCommission": true,
-      "price": 2500
+      "price": 2500,
+      "images": [
+        "/images/1796127303581-1000105061.jpg"
+      ]
     }
   ]
 }
