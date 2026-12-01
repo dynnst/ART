@@ -1,0 +1,938 @@
+import { useState, type FormEvent } from 'react'
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  KeyRound,
+  LogOut,
+  Palette,
+  Plus,
+  Save,
+  Settings,
+  ShoppingBag,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
+import artworksJson from '../data/artworks.json'
+import productsJson from '../data/products.json'
+import siteConfigJson from '../data/siteConfig.json'
+import { assetUrl } from '../data/siteConfig'
+import type { Artwork, BagProduct, StockStatus } from '../types'
+import {
+  commitJsonFile,
+  uploadImageToGitHub,
+  verifyGitHubToken,
+} from '../utils/githubApi'
+
+interface AdminPanelProps {
+  onClose: () => void
+}
+
+type AdminTab = 'artworks' | 'products' | 'settings'
+
+const TOKEN_STORAGE_KEY = 'art_admin_github_token'
+
+export function AdminPanel({ onClose }: AdminPanelProps) {
+  const [token, setToken] = useState<string>(
+    () => localStorage.getItem(TOKEN_STORAGE_KEY) || ''
+  )
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
+    () => Boolean(localStorage.getItem(TOKEN_STORAGE_KEY))
+  )
+  const [tokenInput, setTokenInput] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
+
+  const [activeTab, setActiveTab] = useState<AdminTab>('artworks')
+
+  // Draft data state
+  const [artCategories, setArtCategories] = useState<string[]>(artworksJson.categories)
+  const [artItems, setArtItems] = useState<Artwork[]>(artworksJson.items)
+
+  const [bagCategories, setBagCategories] = useState<string[]>(productsJson.categories)
+  const [bagItems, setBagItems] = useState<BagProduct[]>(
+    productsJson.items as BagProduct[]
+  )
+
+  const [config, setConfig] = useState(siteConfigJson)
+
+  // Pending image files mapped by item id (local preview -> uploaded on publish)
+  const [pendingArtFiles, setPendingArtFiles] = useState<Record<string, File>>({})
+  const [pendingBagFiles, setPendingBagFiles] = useState<Record<string, File>>({})
+  const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({})
+
+  // Category inputs
+  const [newArtCat, setNewArtCat] = useState('')
+  const [newBagCat, setNewBagCat] = useState('')
+
+  // New Artwork form
+  const [artTitle, setArtTitle] = useState('')
+  const [artCategory, setArtCategory] = useState(artworksJson.categories[0] || 'Portre')
+  const [artYear, setArtYear] = useState(String(new Date().getFullYear()))
+  const [artDimensions, setArtDimensions] = useState('35 × 50 cm')
+  const [artMedium, setArtMedium] = useState('Kömür ve grafit kalem')
+  const [artPaper, setArtPaper] = useState('300 gr pamuklu resim kâğıdı')
+  const [artStory, setArtStory] = useState('')
+  const [artCommission, setArtCommission] = useState(true)
+  const [artFile, setArtFile] = useState<File | null>(null)
+
+  // New Product form
+  const [bagName, setBagName] = useState('')
+  const [bagCategory, setBagCategory] = useState(
+    productsJson.categories[0] || 'Omuz Çantası'
+  )
+  const [bagPrice, setBagPrice] = useState('1250')
+  const [bagStatus, setBagStatus] = useState<StockStatus>('Stokta')
+  const [bagMaterial, setBagMaterial] = useState('%100 Doğal pamuk / rafya ip')
+  const [bagDimensions, setBagDimensions] = useState('30 × 28 × 10 cm')
+  const [bagColor, setBagColor] = useState('Doğal Bej')
+  const [bagCare, setBagCare] = useState('Elde nazikçe temizleyiniz.')
+  const [bagDesc, setBagDesc] = useState('')
+  const [bagFile, setBagFile] = useState<File | null>(null)
+
+  // Publish state
+  const [publishing, setPublishing] = useState(false)
+  const [publishStatus, setPublishStatus] = useState('')
+  const [publishError, setPublishError] = useState('')
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault()
+    const trimmed = tokenInput.trim()
+    if (!trimmed) return
+    setAuthLoading(true)
+    setAuthError('')
+    try {
+      await verifyGitHubToken(trimmed)
+      localStorage.setItem(TOKEN_STORAGE_KEY, trimmed)
+      setToken(trimmed)
+      setIsAuthenticated(true)
+      setTokenInput('')
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Anahtar doğrulanamadı. Lütfen kontrol edin.'
+      )
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    setToken('')
+    setIsAuthenticated(false)
+  }
+
+  const handleAddArtCategory = () => {
+    const val = newArtCat.trim()
+    if (!val || artCategories.includes(val)) return
+    setArtCategories([...artCategories, val])
+    setNewArtCat('')
+  }
+
+  const handleAddBagCategory = () => {
+    const val = newBagCat.trim()
+    if (!val || bagCategories.includes(val)) return
+    setBagCategories([...bagCategories, val])
+    setNewBagCat('')
+  }
+
+  const handleAddArtwork = (e: FormEvent) => {
+    e.preventDefault()
+    if (!artTitle.trim() || !artFile) return
+    const id = `art-${Date.now()}`
+    const localPreview = URL.createObjectURL(artFile)
+
+    const newItem: Artwork = {
+      id,
+      title: artTitle.trim(),
+      category: artCategory,
+      year: artYear.trim() || '2026',
+      dimensions: artDimensions.trim(),
+      medium: artMedium.trim(),
+      paper: artPaper.trim(),
+      image: localPreview,
+      story: artStory.trim(),
+      availableForCommission: artCommission,
+    }
+
+    setArtItems([newItem, ...artItems])
+    setPendingArtFiles((prev) => ({ ...prev, [id]: artFile }))
+    setPreviewUrls((prev) => ({ ...prev, [id]: localPreview }))
+
+    setArtTitle('')
+    setArtStory('')
+    setArtFile(null)
+  }
+
+  const handleAddProduct = (e: FormEvent) => {
+    e.preventDefault()
+    if (!bagName.trim() || !bagFile) return
+    const id = `bag-${Date.now()}`
+    const localPreview = URL.createObjectURL(bagFile)
+
+    const newBag: BagProduct = {
+      id,
+      name: bagName.trim(),
+      category: bagCategory,
+      price: Number(bagPrice) || 0,
+      status: bagStatus,
+      material: bagMaterial.trim(),
+      dimensions: bagDimensions.trim(),
+      colorNote: bagColor.trim(),
+      care: bagCare.trim(),
+      images: [localPreview],
+      description: bagDesc.trim(),
+    }
+
+    setBagItems([newBag, ...bagItems])
+    setPendingBagFiles((prev) => ({ ...prev, [id]: bagFile }))
+    setPreviewUrls((prev) => ({ ...prev, [id]: localPreview }))
+
+    setBagName('')
+    setBagDesc('')
+    setBagFile(null)
+  }
+
+  const handlePublishAll = async () => {
+    setPublishing(true)
+    setPublishError('')
+    setPublishStatus('Görseller yükleniyor...')
+
+    try {
+      // 1. Upload pending artwork images
+      const finalArtItems: Artwork[] = []
+      for (const item of artItems) {
+        const pendingFile = pendingArtFiles[item.id]
+        if (pendingFile) {
+          setPublishStatus(`"${item.title}" görseli GitHub'a yükleniyor...`)
+          const uploadedPath = await uploadImageToGitHub(token, pendingFile)
+          finalArtItems.push({ ...item, image: uploadedPath })
+        } else {
+          finalArtItems.push(item)
+        }
+      }
+
+      // 2. Upload pending bag images
+      const finalBagItems: BagProduct[] = []
+      for (const item of bagItems) {
+        const pendingFile = pendingBagFiles[item.id]
+        if (pendingFile) {
+          setPublishStatus(`"${item.name}" fotoğrafı GitHub'a yükleniyor...`)
+          const uploadedPath = await uploadImageToGitHub(token, pendingFile)
+          finalBagItems.push({ ...item, images: [uploadedPath] })
+        } else {
+          finalBagItems.push(item)
+        }
+      }
+
+      // 3. Commit JSON files
+      setPublishStatus('Karakalem verileri kaydediliyor...')
+      await commitJsonFile(
+        token,
+        'src/data/artworks.json',
+        { categories: artCategories, items: finalArtItems },
+        'admin: update artworks and categories'
+      )
+
+      setPublishStatus('Örme çanta verileri kaydediliyor...')
+      await commitJsonFile(
+        token,
+        'src/data/products.json',
+        { categories: bagCategories, items: finalBagItems },
+        'admin: update products and categories'
+      )
+
+      setPublishStatus('Site ayarları kaydediliyor...')
+      await commitJsonFile(
+        token,
+        'src/data/siteConfig.json',
+        config,
+        'admin: update site settings'
+      )
+
+      setArtItems(finalArtItems)
+      setBagItems(finalBagItems)
+      setPendingArtFiles({})
+      setPendingBagFiles({})
+      setPublishStatus(
+        'Başarıyla yayınlandı! Siteniz ~35–45 saniye içinde otomatik güncellenecektir.'
+      )
+    } catch (err) {
+      setPublishError(
+        err instanceof Error
+          ? `Hata: ${err.message}`
+          : 'Yayınlama sırasında bir hata oluştu.'
+      )
+      setPublishStatus('')
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B1A]">
+      {/* Top bar */}
+      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 px-3.5 py-1.5 text-xs font-medium text-stone-700 hover:border-[#1C1B1A] hover:text-[#1C1B1A]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Siteye Dön
+            </button>
+            <h1 className="font-display text-xl font-semibold sm:text-2xl">
+              Atölye Yönetim Paneli
+            </h1>
+          </div>
+
+          {isAuthenticated && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={handlePublishAll}
+                className="inline-flex items-center gap-2 rounded-full bg-[#1C1B1A] px-4 py-2 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C] disabled:opacity-60 sm:text-sm"
+              >
+                <Save className="h-4 w-4" />
+                {publishing ? 'Yayınlanıyor...' : 'Değişiklikleri Yayınla'}
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Çıkış Yap"
+                className="rounded-full border border-stone-300 p-2 text-stone-600 hover:bg-stone-100"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {!isAuthenticated ? (
+          <div className="mx-auto mt-8 max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-[#8B5E3C]/10 text-[#8B5E3C]">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <h2 className="font-display text-2xl font-semibold">Yönetici Girişi</h2>
+            <p className="mt-2 text-xs leading-relaxed text-stone-600 sm:text-sm">
+              Başka bir siteye gitmeden doğrudan buradan içerik ekleyebilmek için GitHub
+              hesabınızdan tek seferlik bir <strong>Erişim Anahtarı (Token)</strong> girmeniz
+              yeterlidir. Anahtar yalnızca kendi tarayıcınızda saklanır.
+            </p>
+
+            <a
+              href="https://github.com/settings/tokens/new?scopes=repo&description=ART-Admin"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#8B5E3C] underline underline-offset-4 hover:text-[#1C1B1A]"
+            >
+              1. GitHub&apos;dan hızlıca Token oluştur (repo yetkili)
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+
+            <form onSubmit={handleLogin} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-stone-700">
+                  GitHub Token
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder="ghp_... veya github_pat_..."
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:border-[#8B5E3C] focus:outline-none"
+                />
+              </div>
+
+              {authError && (
+                <p className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full rounded-full bg-[#1C1B1A] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#8B5E3C] disabled:opacity-60"
+              >
+                {authLoading ? 'Doğrulanıyor...' : 'Giriş Yap'}
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {publishStatus && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{publishStatus}</span>
+              </div>
+            )}
+            {publishError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                {publishError}
+              </div>
+            )}
+
+            {/* Tabs */}
+            <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab('artworks')}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium sm:text-sm ${
+                  activeTab === 'artworks'
+                    ? 'bg-[#1C1B1A] text-white'
+                    : 'bg-white text-stone-700 border border-stone-200'
+                }`}
+              >
+                <Palette className="h-4 w-4" />
+                Karakalem &amp; Kategoriler ({artItems.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('products')}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium sm:text-sm ${
+                  activeTab === 'products'
+                    ? 'bg-[#1C1B1A] text-white'
+                    : 'bg-white text-stone-700 border border-stone-200'
+                }`}
+              >
+                <ShoppingBag className="h-4 w-4" />
+                Örme Çantalar ({bagItems.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium sm:text-sm ${
+                  activeTab === 'settings'
+                    ? 'bg-[#1C1B1A] text-white'
+                    : 'bg-white text-stone-700 border border-stone-200'
+                }`}
+              >
+                <Settings className="h-4 w-4" />
+                Site &amp; İletişim Ayarları
+              </button>
+            </div>
+
+            {/* TAB 1: ARTWORKS */}
+            {activeTab === 'artworks' && (
+              <div className="grid gap-8 lg:grid-cols-12">
+                <div className="space-y-6 lg:col-span-5">
+                  {/* Categories */}
+                  <div className="rounded-2xl border border-stone-200 bg-white p-5">
+                    <h3 className="font-display text-xl font-semibold">
+                      Karakalem Kategorileri
+                    </h3>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {artCategories.map((cat) => (
+                        <span
+                          key={cat}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAF8F5] px-3 py-1 text-xs font-medium"
+                        >
+                          {cat}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setArtCategories(artCategories.filter((c) => c !== cat))
+                            }
+                            className="text-stone-400 hover:text-red-600"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <input
+                        type="text"
+                        value={newArtCat}
+                        onChange={(e) => setNewArtCat(e.target.value)}
+                        placeholder="Yeni kategori adı..."
+                        className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs focus:border-[#8B5E3C] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddArtCategory}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#8B5E3C] px-3 py-2 text-xs font-medium text-white hover:bg-[#734C30]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Ekle
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Add Artwork Form */}
+                  <form
+                    onSubmit={handleAddArtwork}
+                    className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5"
+                  >
+                    <h3 className="font-display text-xl font-semibold">
+                      Yeni Karakalem Çalışması Ekle
+                    </h3>
+                    <input
+                      type="text"
+                      required
+                      value={artTitle}
+                      onChange={(e) => setArtTitle(e.target.value)}
+                      placeholder="Eser Adı *"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={artCategory}
+                        onChange={(e) => setArtCategory(e.target.value)}
+                        className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                      >
+                        {artCategories.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={artYear}
+                        onChange={(e) => setArtYear(e.target.value)}
+                        placeholder="Yıl"
+                        className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={artDimensions}
+                      onChange={(e) => setArtDimensions(e.target.value)}
+                      placeholder="Boyut (örn. 35 × 50 cm)"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={artMedium}
+                      onChange={(e) => setArtMedium(e.target.value)}
+                      placeholder="Teknik / Kalem"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={artPaper}
+                      onChange={(e) => setArtPaper(e.target.value)}
+                      placeholder="Kâğıt türü"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <textarea
+                      rows={2}
+                      value={artStory}
+                      onChange={(e) => setArtStory(e.target.value)}
+                      placeholder="Eser hakkında kısa not..."
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <label className="flex items-center gap-2 text-xs text-stone-700">
+                      <input
+                        type="checkbox"
+                        checked={artCommission}
+                        onChange={(e) => setArtCommission(e.target.checked)}
+                      />
+                      Benzer özel sipariş alınıyor
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-[#FAF8F5] px-4 py-3 text-xs font-medium text-stone-700 hover:border-[#8B5E3C]">
+                      <Upload className="h-4 w-4 text-[#8B5E3C]" />
+                      {artFile ? artFile.name : 'Çizim Fotoğrafı Seç *'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        required
+                        className="hidden"
+                        onChange={(e) => setArtFile(e.target.files?.[0] || null)}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="w-full rounded-full bg-[#1C1B1A] py-2.5 text-sm font-medium text-white hover:bg-[#8B5E3C]"
+                    >
+                      Listeye Ekle
+                    </button>
+                  </form>
+                </div>
+
+                {/* Artwork List */}
+                <div className="space-y-3 lg:col-span-7">
+                  <h3 className="font-display text-xl font-semibold">
+                    Mevcut Çalışmalar ({artItems.length})
+                  </h3>
+                  {artItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-3"
+                    >
+                      <img
+                        src={previewUrls[item.id] || assetUrl(item.image)}
+                        alt={item.title}
+                        className="h-20 w-16 shrink-0 rounded-lg object-cover bg-stone-100"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-medium uppercase text-[#8B5E3C]">
+                          {item.category} • {item.year}
+                        </span>
+                        <h4 className="font-display truncate text-lg font-semibold">
+                          {item.title}
+                        </h4>
+                        <p className="truncate text-xs text-stone-500">
+                          {item.dimensions} — {item.medium}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setArtItems(artItems.filter((a) => a.id !== item.id))
+                        }
+                        title="Sil"
+                        className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: PRODUCTS */}
+            {activeTab === 'products' && (
+              <div className="grid gap-8 lg:grid-cols-12">
+                <div className="space-y-6 lg:col-span-5">
+                  <div className="rounded-2xl border border-stone-200 bg-white p-5">
+                    <h3 className="font-display text-xl font-semibold">
+                      Çanta Kategorileri
+                    </h3>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {bagCategories.map((cat) => (
+                        <span
+                          key={cat}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAF8F5] px-3 py-1 text-xs font-medium"
+                        >
+                          {cat}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBagCategories(bagCategories.filter((c) => c !== cat))
+                            }
+                            className="text-stone-400 hover:text-red-600"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <input
+                        type="text"
+                        value={newBagCat}
+                        onChange={(e) => setNewBagCat(e.target.value)}
+                        placeholder="Yeni çanta kategorisi..."
+                        className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-xs focus:border-[#8B5E3C] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddBagCategory}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#8B5E3C] px-3 py-2 text-xs font-medium text-white hover:bg-[#734C30]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Ekle
+                      </button>
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={handleAddProduct}
+                    className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5"
+                  >
+                    <h3 className="font-display text-xl font-semibold">
+                      Yeni Örme Çanta Ekle
+                    </h3>
+                    <input
+                      type="text"
+                      required
+                      value={bagName}
+                      onChange={(e) => setBagName(e.target.value)}
+                      placeholder="Ürün Adı *"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={bagCategory}
+                        onChange={(e) => setBagCategory(e.target.value)}
+                        className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                      >
+                        {bagCategories.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        required
+                        value={bagPrice}
+                        onChange={(e) => setBagPrice(e.target.value)}
+                        placeholder="Fiyat (TL)"
+                        className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <select
+                      value={bagStatus}
+                      onChange={(e) => setBagStatus(e.target.value as StockStatus)}
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    >
+                      <option value="Stokta">Stokta</option>
+                      <option value="Sipariş Üzerine">Sipariş Üzerine</option>
+                      <option value="Satıldı">Satıldı</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={bagMaterial}
+                      onChange={(e) => setBagMaterial(e.target.value)}
+                      placeholder="Malzeme / İp Türü"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={bagDimensions}
+                        onChange={(e) => setBagDimensions(e.target.value)}
+                        placeholder="Ölçüler"
+                        className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={bagColor}
+                        onChange={(e) => setBagColor(e.target.value)}
+                        placeholder="Renk"
+                        className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={bagCare}
+                      onChange={(e) => setBagCare(e.target.value)}
+                      placeholder="Bakım talimatı"
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <textarea
+                      rows={2}
+                      value={bagDesc}
+                      onChange={(e) => setBagDesc(e.target.value)}
+                      placeholder="Ürün açıklaması..."
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-[#FAF8F5] px-4 py-3 text-xs font-medium text-stone-700 hover:border-[#8B5E3C]">
+                      <Upload className="h-4 w-4 text-[#8B5E3C]" />
+                      {bagFile ? bagFile.name : 'Çanta Fotoğrafı Seç *'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        required
+                        className="hidden"
+                        onChange={(e) => setBagFile(e.target.files?.[0] || null)}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="w-full rounded-full bg-[#1C1B1A] py-2.5 text-sm font-medium text-white hover:bg-[#8B5E3C]"
+                    >
+                      Ürünü Listeye Ekle
+                    </button>
+                  </form>
+                </div>
+
+                {/* Products list */}
+                <div className="space-y-3 lg:col-span-7">
+                  <h3 className="font-display text-xl font-semibold">
+                    Mevcut Ürünler ({bagItems.length})
+                  </h3>
+                  {bagItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center gap-4 rounded-2xl border border-stone-200 bg-white p-3"
+                    >
+                      <img
+                        src={previewUrls[item.id] || assetUrl(item.images[0])}
+                        alt={item.name}
+                        className="h-20 w-20 shrink-0 rounded-lg object-cover bg-stone-100"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-medium uppercase text-[#8B5E3C]">
+                          {item.category}
+                        </span>
+                        <h4 className="font-display truncate text-lg font-semibold">
+                          {item.name}
+                        </h4>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <input
+                            type="number"
+                            value={item.price}
+                            onChange={(e) =>
+                              setBagItems(
+                                bagItems.map((b) =>
+                                  b.id === item.id
+                                    ? { ...b, price: Number(e.target.value) || 0 }
+                                    : b
+                                )
+                              )
+                            }
+                            className="w-24 rounded-lg border border-stone-300 px-2 py-1 text-xs font-semibold"
+                          />
+                          <span className="text-xs text-stone-500">₺</span>
+                          <select
+                            value={item.status}
+                            onChange={(e) =>
+                              setBagItems(
+                                bagItems.map((b) =>
+                                  b.id === item.id
+                                    ? { ...b, status: e.target.value as StockStatus }
+                                    : b
+                                )
+                              )
+                            }
+                            className="rounded-lg border border-stone-300 px-2 py-1 text-xs"
+                          >
+                            <option value="Stokta">Stokta</option>
+                            <option value="Sipariş Üzerine">Sipariş Üzerine</option>
+                            <option value="Satıldı">Satıldı</option>
+                          </select>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBagItems(bagItems.filter((b) => b.id !== item.id))
+                        }
+                        title="Sil"
+                        className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: SETTINGS */}
+            {activeTab === 'settings' && (
+              <div className="max-w-2xl space-y-4 rounded-2xl border border-stone-200 bg-white p-6">
+                <h3 className="font-display text-2xl font-semibold">
+                  Site &amp; İletişim Bilgileri
+                </h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      Marka Adı
+                    </label>
+                    <input
+                      type="text"
+                      value={config.brandName}
+                      onChange={(e) =>
+                        setConfig({ ...config, brandName: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      Konum / Adres
+                    </label>
+                    <input
+                      type="text"
+                      value={config.location}
+                      onChange={(e) =>
+                        setConfig({ ...config, location: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      WhatsApp (905xxxxxxxxx)
+                    </label>
+                    <input
+                      type="text"
+                      value={config.whatsappNumber}
+                      onChange={(e) =>
+                        setConfig({ ...config, whatsappNumber: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      Görünen Telefon
+                    </label>
+                    <input
+                      type="text"
+                      value={config.phoneDisplay}
+                      onChange={(e) =>
+                        setConfig({ ...config, phoneDisplay: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      Instagram Kullanıcı Adı
+                    </label>
+                    <input
+                      type="text"
+                      value={config.instagramHandle}
+                      onChange={(e) =>
+                        setConfig({ ...config, instagramHandle: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      E-posta
+                    </label>
+                    <input
+                      type="email"
+                      value={config.email}
+                      onChange={(e) => setConfig({ ...config, email: e.target.value })}
+                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                    Ana Başlık
+                  </label>
+                  <input
+                    type="text"
+                    value={config.heroTitle}
+                    onChange={(e) => setConfig({ ...config, heroTitle: e.target.value })}
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                    Ana Açıklama
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={config.heroDescription}
+                    onChange={(e) =>
+                      setConfig({ ...config, heroDescription: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}
