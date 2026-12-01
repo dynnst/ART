@@ -92,8 +92,6 @@ export function App() {
     products.length === 0
       ? artworks.find((a) => a.id !== featuredArtwork?.id)
       : undefined
-  const aboutShowcaseImage = config.aboutImage || undefined
-  const aboutShowcaseTitle = config.aboutImage ? config.aboutTitle : undefined
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B1A]">
@@ -122,9 +120,11 @@ export function App() {
         />
         <AboutAndContact
           config={config}
-          showcaseImage={aboutShowcaseImage}
-          showcaseTitle={aboutShowcaseTitle}
+          artworks={artworks}
+          products={products}
           previewOverrides={previewOverrides}
+          onSelectArtwork={setSelectedArtwork}
+          onSelectProduct={setSelectedProduct}
         />
       </main>
       <Footer config={config} onOpenAdmin={openAdmin} />

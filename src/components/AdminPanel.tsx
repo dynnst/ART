@@ -1509,7 +1509,7 @@ export function AdminPanel({
                         03 / Hikâye &amp; Süreç Bölümü
                       </span>
                       <span className="text-[11px] text-stone-500">
-                        Ana sayfadaki Hikâye &amp; Süreç alanını buradan tamamen özelleştirebilir veya gizleyebilirsiniz.
+                        Ürün/çalışma ekli olduğunda bu alanda rastgele bir ürününüz kendi açıklamasıyla öne çıkar; ürün yoksa aşağıdaki yedek metin gösterilir.
                       </span>
                     </div>
                     <label className="flex items-center gap-2 text-xs font-medium text-stone-700">
