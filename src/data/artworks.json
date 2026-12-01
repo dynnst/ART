@@ -17,7 +17,8 @@
       "paper": "Kağıt İp / Pamuklu Makrome İpi (Bej/Hasır Tonlarında), Taba Rengi Suni/Hakiki Deri Kapak ve Askı Seti, Rose Gold Metal Kilit ve Aksesuarlar, İç Astar",
       "image": "/images/1796143032578-1788359103327.png",
       "story": "Tamamen el işçiliğiyle yıldız örgü tekniği kullanılarak hazırlanan hasır dokulu çantamız, şık taba deri kapağı ve rose gold kilidiyle göz kamaştırıyor. Hem elde hem omuzda kullanıma uygun fonksiyonel tasarımıyla günün her anında yanınızda.",
-      "availableForCommission": true
+      "availableForCommission": true,
+      "price": 2500
     },
     {
       "id": "art-1796142360605",
@@ -41,7 +42,8 @@
       "paper": "300 gr pamuklu resim kâğıdı",
       "image": "/images/1796127303581-1000105061.jpg",
       "story": "",
-      "availableForCommission": true
+      "availableForCommission": true,
+      "price": 2500
     }
   ]
 }
