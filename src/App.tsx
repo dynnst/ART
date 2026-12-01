@@ -77,7 +77,13 @@ export function App() {
   }
 
   if (showAdmin) {
-    return <AdminPanel onClose={closeAdmin} onDataUpdate={handleDataUpdate} />
+    return (
+      <AdminPanel
+        onClose={closeAdmin}
+        onDataUpdate={handleDataUpdate}
+        previewOverrides={previewOverrides}
+      />
+    )
   }
 
   const showcaseArtwork = artworks[1] || artworks[0]

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ZoomIn } from 'lucide-react'
 import { assetUrl } from '../data/siteConfig'
+import { formatPrice } from './ShopSection'
 import type { Artwork } from '../types'
 
 interface GallerySectionProps {
@@ -108,9 +109,16 @@ export function GallerySection({
                     </span>
                     <span className="text-xs text-stone-400">{art.year}</span>
                   </div>
-                  <h3 className="font-display mt-1 text-xl font-semibold text-[#1C1B1A]">
-                    {art.title}
-                  </h3>
+                  <div className="mt-1 flex items-start justify-between gap-2">
+                    <h3 className="font-display text-xl font-semibold text-[#1C1B1A]">
+                      {art.title}
+                    </h3>
+                    {art.price != null && art.price > 0 && (
+                      <span className="shrink-0 rounded-lg bg-[#FAF8F5] px-2 py-0.5 text-sm font-semibold text-[#1C1B1A]">
+                        {formatPrice(art.price)}
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600">
                     {art.medium}
                   </p>

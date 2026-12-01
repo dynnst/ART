@@ -40,8 +40,11 @@ content:
             label: Teknik / Malzeme
             type: string
           - name: paper
-            label: Kâğıt Türü
+            label: Kâğıt / Kumaş Türü
             type: string
+          - name: price
+            label: Fiyat (TL - İsteğe Bağlı)
+            type: number
           - name: image
             label: Çalışma Görseli
             type: image

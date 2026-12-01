@@ -72,10 +72,14 @@ export function Hero({
             </div>
             <div className="mt-2.5 flex items-center justify-between gap-2 px-1 pb-1">
               <span className="font-display truncate text-lg font-medium text-[#1C1B1A]">
-                {featuredArtwork ? featuredArtwork.title : 'Karakalem'}
+                {featuredArtwork ? featuredArtwork.title : 'Karakalem & Sergi'}
               </span>
-              <span className="shrink-0 text-xs text-stone-500">
-                {featuredArtwork ? featuredArtwork.category : 'Sergi & Arşiv'}
+              <span className="shrink-0 text-xs font-medium text-[#8B5E3C]">
+                {featuredArtwork?.price != null && featuredArtwork.price > 0
+                  ? formatPrice(featuredArtwork.price)
+                  : featuredArtwork
+                    ? featuredArtwork.category
+                    : 'Sergi & Arşiv'}
               </span>
             </div>
           </a>

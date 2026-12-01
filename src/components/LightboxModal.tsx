@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
 import type { Artwork, SiteConfig } from '../types'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
+import { formatPrice } from './ShopSection'
 
 interface LightboxModalProps {
   artwork: Artwork | null
@@ -138,28 +139,45 @@ export function LightboxModal({
             <h3 className="font-display mt-2 text-3xl font-semibold text-[#1C1B1A]">
               {artwork.title}
             </h3>
+            {artwork.price != null && artwork.price > 0 && (
+              <div className="mt-2 text-2xl font-bold text-[#1C1B1A]">
+                {formatPrice(artwork.price)}
+              </div>
+            )}
             <p className="mt-4 text-sm leading-relaxed text-stone-600">{artwork.story}</p>
 
             <dl className="mt-6 space-y-3 border-t border-stone-200 pt-5 text-sm">
-              <div>
-                <dt className="text-xs uppercase tracking-wider text-stone-400">Boyut</dt>
-                <dd className="font-medium text-stone-800">{artwork.dimensions}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wider text-stone-400">Teknik</dt>
-                <dd className="font-medium text-stone-800">{artwork.medium}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wider text-stone-400">Kâğıt</dt>
-                <dd className="font-medium text-stone-800">{artwork.paper}</dd>
-              </div>
+              {artwork.dimensions && (
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-stone-400">Boyut</dt>
+                  <dd className="font-medium text-stone-800">{artwork.dimensions}</dd>
+                </div>
+              )}
+              {artwork.medium && (
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-stone-400">Teknik / İşçilik</dt>
+                  <dd className="font-medium text-stone-800">{artwork.medium}</dd>
+                </div>
+              )}
+              {artwork.paper && (
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-stone-400">Malzeme / Zemin</dt>
+                  <dd className="font-medium text-stone-800">{artwork.paper}</dd>
+                </div>
+              )}
             </dl>
           </div>
 
           <div className="mt-8 border-t border-stone-200 pt-5">
             <a
               href={buildWhatsAppLink(
-                `Merhaba, "${artwork.title}" (${artwork.dimensions}) adlı karakalem çalışmanız hakkında bilgi almak istiyorum.`,
+                `Merhaba, "${artwork.title}"${
+                  artwork.price != null && artwork.price > 0
+                    ? ` (${formatPrice(artwork.price)})`
+                    : artwork.dimensions
+                      ? ` (${artwork.dimensions})`
+                      : ''
+                } adlı çalışmanız hakkında bilgi almak istiyorum.`,
                 config.whatsappNumber
               )}
               target="_blank"

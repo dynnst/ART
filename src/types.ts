@@ -6,6 +6,7 @@ export interface Artwork {
   dimensions: string
   medium: string
   paper: string
+  price?: number
   image: string
   story: string
   availableForCommission?: boolean
