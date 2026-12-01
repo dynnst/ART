@@ -48,7 +48,7 @@ export function ProductModal({
       onClick={onClose}
     >
       <div
-        className="relative grid max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-[#FAF8F5] shadow-2xl md:grid-cols-12"
+        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl bg-[#FAF8F5] shadow-2xl md:grid md:grid-cols-12 md:overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -61,7 +61,7 @@ export function ProductModal({
         </button>
 
         {/* Product image */}
-        <div className="flex flex-col bg-stone-100 p-4 md:col-span-6">
+        <div className="flex shrink-0 flex-col bg-stone-100 p-4 md:col-span-6 md:max-h-[92vh]">
           <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white">
             {currentImg ? (
               <img
@@ -97,7 +97,7 @@ export function ProductModal({
         </div>
 
         {/* Product info */}
-        <div className="flex flex-col justify-between overflow-y-auto p-6 md:col-span-6 md:p-8">
+        <div className="flex min-h-0 flex-col justify-between p-6 md:col-span-6 md:max-h-[92vh] md:overflow-y-auto md:p-8">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
@@ -117,7 +117,9 @@ export function ProductModal({
               {formatPrice(product.price)}
             </div>
 
-            <p className="mt-4 text-sm leading-relaxed text-stone-600">{product.description}</p>
+            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-stone-600">
+              {product.description}
+            </p>
 
             <dl className="mt-6 space-y-3 border-t border-stone-200 pt-4 text-sm">
               <div>

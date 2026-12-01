@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Images, ZoomIn } from 'lucide-react'
-import { assetUrl } from '../data/siteConfig'
+import { Eye, Images, MessageCircle, ZoomIn } from 'lucide-react'
+import { assetUrl, buildWhatsAppLink } from '../data/siteConfig'
 import { formatPrice } from './ShopSection'
-import { getArtworkImages, type Artwork } from '../types'
+import { getArtworkImages, type Artwork, type SiteConfig } from '../types'
 
 interface GallerySectionProps {
   artworks: Artwork[]
   categories: string[]
+  config: SiteConfig
   previewOverrides?: Record<string, string>
   onSelectArtwork: (artwork: Artwork) => void
 }
@@ -14,6 +15,7 @@ interface GallerySectionProps {
 export function GallerySection({
   artworks,
   categories: rawCategories,
+  config,
   previewOverrides,
   onSelectArtwork,
 }: GallerySectionProps) {
@@ -77,15 +79,16 @@ export function GallerySection({
           {filtered.map((art) => {
             const artImages = getArtworkImages(art)
             const coverImage = artImages[0] || ''
+            const hasPrice = art.price != null && art.price > 0
             return (
               <article
                 key={art.id}
-                className="group overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
               >
                 <button
                   type="button"
                   onClick={() => onSelectArtwork(art)}
-                  className="block w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
+                  className="block w-full flex-1 cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
                 >
                   <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
                     <img
@@ -122,9 +125,9 @@ export function GallerySection({
                       <h3 className="font-display text-xl font-semibold text-[#1C1B1A]">
                         {art.title}
                       </h3>
-                      {art.price != null && art.price > 0 && (
+                      {hasPrice && (
                         <span className="shrink-0 rounded-lg bg-[#FAF8F5] px-2 py-0.5 text-sm font-semibold text-[#1C1B1A]">
-                          {formatPrice(art.price)}
+                          {formatPrice(art.price!)}
                         </span>
                       )}
                     </div>
@@ -133,6 +136,31 @@ export function GallerySection({
                     </p>
                   </div>
                 </button>
+
+                {hasPrice && (
+                  <div className="flex items-center gap-2 border-t border-stone-100 px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => onSelectArtwork(art)}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 transition-colors hover:border-[#1C1B1A] hover:text-[#1C1B1A]"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Detaylar
+                    </button>
+                    <a
+                      href={buildWhatsAppLink(
+                        `Merhaba, "${art.title}" (${formatPrice(art.price!)}) çalışmasını satın almak istiyorum.`,
+                        config.whatsappNumber
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1C1B1A] px-3 py-2 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Satın Al
+                    </a>
+                  </div>
+                )}
               </article>
             )
           })}

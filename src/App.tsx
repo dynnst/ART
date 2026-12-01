@@ -101,6 +101,7 @@ export function App() {
         <GallerySection
           artworks={artworks}
           categories={artworkCategories}
+          config={config}
           previewOverrides={previewOverrides}
           onSelectArtwork={setSelectedArtwork}
         />

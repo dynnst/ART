@@ -70,7 +70,7 @@ export function LightboxModal({
       onClick={onClose}
     >
       <div
-        className="relative grid max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-[#FAF8F5] shadow-2xl lg:grid-cols-12"
+        className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-y-auto rounded-2xl bg-[#FAF8F5] shadow-2xl lg:grid lg:grid-cols-12 lg:overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
@@ -84,7 +84,7 @@ export function LightboxModal({
         </button>
 
         {/* Image viewport with zoom */}
-        <div className="relative flex flex-col items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:min-h-[540px]">
+        <div className="relative flex shrink-0 flex-col items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:max-h-[92vh] lg:min-h-[540px]">
           <img
             src={assetUrl(currentImg, previewOverrides)}
             alt={artwork.title}
@@ -161,7 +161,7 @@ export function LightboxModal({
         </div>
 
         {/* Artwork details */}
-        <div className="flex flex-col justify-between overflow-y-auto p-6 lg:col-span-4 lg:p-8">
+        <div className="flex min-h-0 flex-col justify-between p-6 lg:col-span-4 lg:max-h-[92vh] lg:overflow-y-auto lg:p-8">
           <div>
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
               {artwork.category} • {artwork.year}
@@ -174,7 +174,11 @@ export function LightboxModal({
                 {formatPrice(artwork.price)}
               </div>
             )}
-            <p className="mt-4 text-sm leading-relaxed text-stone-600">{artwork.story}</p>
+            {artwork.story && (
+              <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-stone-600">
+                {artwork.story}
+              </p>
+            )}
 
             <dl className="mt-6 space-y-3 border-t border-stone-200 pt-5 text-sm">
               {artwork.dimensions && (
@@ -215,9 +219,11 @@ export function LightboxModal({
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1B1A] px-5 py-3 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
             >
               <MessageCircle className="h-4 w-4" />
-              {artwork.availableForCommission
-                ? 'Benzer Özel Çizim Talep Et'
-                : 'Çalışma Hakkında Sor'}
+              {artwork.price != null && artwork.price > 0
+                ? 'WhatsApp ile Satın Al / Sipariş Ver'
+                : artwork.availableForCommission
+                  ? 'Benzer Çalışma / Özel Sipariş Talep Et'
+                  : 'Çalışma Hakkında WhatsApp’tan Sor'}
             </a>
           </div>
         </div>
