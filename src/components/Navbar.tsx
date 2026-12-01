@@ -14,7 +14,7 @@ export function Navbar({ config }: NavbarProps) {
   const navLinks = [
     { href: '#karakalem', label: 'Karakalem' },
     { href: '#cantalar', label: 'Örme Çantalar' },
-    { href: '#hakkimda', label: 'Hakkımda' },
+    ...(config.showAbout !== false ? [{ href: '#hakkimda', label: 'Hikâye & Süreç' }] : []),
     { href: '#iletisim', label: 'İletişim' },
   ]
 

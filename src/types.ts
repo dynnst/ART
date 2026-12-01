@@ -44,6 +44,7 @@ export interface SiteConfig {
   aboutTitle: string
   aboutParagraphs: string[]
   aboutImage?: string
+  showAbout?: boolean
   whatsappNumber: string
   phoneDisplay: string
   instagramHandle: string

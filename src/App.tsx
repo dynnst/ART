@@ -92,11 +92,8 @@ export function App() {
     products.length === 0
       ? artworks.find((a) => a.id !== featuredArtwork?.id)
       : undefined
-  const aboutShowcaseImage =
-    config.aboutImage || artworks[0]?.image || products[0]?.images?.[0]
-  const aboutShowcaseTitle = config.aboutImage
-    ? config.aboutTitle
-    : artworks[0]?.title || products[0]?.name
+  const aboutShowcaseImage = config.aboutImage || undefined
+  const aboutShowcaseTitle = config.aboutImage ? config.aboutTitle : undefined
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B1A]">

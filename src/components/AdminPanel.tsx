@@ -1502,106 +1502,139 @@ export function AdminPanel({
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-600">
-                    Hakkımda Başlığı
-                  </label>
-                  <input
-                    type="text"
-                    value={config.aboutTitle}
-                    onChange={(e) => setConfig({ ...config, aboutTitle: e.target.value })}
-                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-600">
-                    Hakkımda Paragrafları (Her paragrafı boş satırla ayırın)
-                  </label>
-                  <textarea
-                    rows={5}
-                    value={config.aboutParagraphs.join('\n\n')}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        aboutParagraphs: e.target.value.split('\n\n'),
-                      })
-                    }
-                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="rounded-xl border border-stone-200 bg-[#FAF8F5] p-4">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="space-y-4 rounded-xl border border-stone-200 bg-[#FAF8F5] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="block text-xs font-semibold text-stone-700">
-                        Hikâye &amp; Süreç Fotoğrafı
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-[#8B5E3C]">
+                        03 / Hikâye &amp; Süreç Bölümü
                       </span>
                       <span className="text-[11px] text-stone-500">
-                        {config.aboutImage
-                          ? 'Özel atölye fotoğrafı kullanılıyor'
-                          : 'Seçilmezse otomatik olarak ilk çalışma gösterilir'}
+                        Ana sayfadaki Hikâye &amp; Süreç alanını buradan tamamen özelleştirebilir veya gizleyebilirsiniz.
                       </span>
                     </div>
-                    {config.aboutImage && (
-                      <button
-                        type="button"
-                        onClick={() => setConfig({ ...config, aboutImage: '' })}
-                        className="text-xs font-medium text-stone-500 hover:text-red-600"
-                      >
-                        Otomatiğe Döndür
-                      </button>
-                    )}
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-4">
-                    {(config.aboutImage || artItems[0]?.image || bagItems[0]?.images?.[0]) && (
-                      <img
-                        src={assetUrl(
-                          config.aboutImage ||
-                            artItems[0]?.image ||
-                            bagItems[0]?.images?.[0] ||
-                            '',
-                          previewOverrides
-                        )}
-                        alt="Hikâye ve Süreç önizleme"
-                        className="h-20 w-20 rounded-xl border border-stone-200 bg-white object-cover"
-                      />
-                    )}
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-stone-300 bg-white px-4 py-2.5 text-xs font-medium text-stone-700 hover:border-[#8B5E3C]">
-                      <Upload className="h-4 w-4 text-[#8B5E3C]" />
-                      {aboutImageProcessing
-                        ? 'Fotoğraf hazırlanıyor...'
-                        : 'Özel Atölye Fotoğrafı Yükle'}
+                    <label className="flex items-center gap-2 text-xs font-medium text-stone-700">
                       <input
-                        type="file"
-                        accept="image/*,.heic,.heif"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const raw = e.target.files?.[0]
-                          e.target.value = ''
-                          if (!raw) return
-                          setFormError('')
-                          setAboutImageProcessing(true)
-                          try {
-                            const processed = await processImageForWeb(raw)
-                            const blobUrl = URL.createObjectURL(processed)
-                            createdBlobUrlsRef.current.add(blobUrl)
-                            setPendingFilesByUrl((prev) => ({
-                              ...prev,
-                              [blobUrl]: processed,
-                            }))
-                            setConfig((prev) => ({ ...prev, aboutImage: blobUrl }))
-                          } catch (err) {
-                            setFormError(
-                              err instanceof Error
-                                ? err.message
-                                : 'Fotoğraf işlenemedi.'
-                            )
-                          } finally {
-                            setAboutImageProcessing(false)
-                          }
-                        }}
+                        type="checkbox"
+                        checked={config.showAbout !== false}
+                        onChange={(e) =>
+                          setConfig({ ...config, showAbout: e.target.checked })
+                        }
                       />
+                      Ana sayfada göster
                     </label>
                   </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      Hikâye &amp; Süreç Başlığı
+                    </label>
+                    <input
+                      type="text"
+                      value={config.aboutTitle}
+                      onChange={(e) => setConfig({ ...config, aboutTitle: e.target.value })}
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-600">
+                      Hikâye &amp; Süreç Yazısı (Paragrafları boş satırla ayırın)
+                    </label>
+                    <textarea
+                      rows={5}
+                      value={config.aboutParagraphs.join('\n\n')}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          aboutParagraphs: e.target.value.split('\n\n'),
+                        })
+                      }
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="block text-xs font-medium text-stone-700">
+                          Hikâye &amp; Süreç Fotoğrafı
+                        </span>
+                        <span className="text-[11px] text-stone-500">
+                          {config.aboutImage
+                            ? 'Yüklediğiniz özel fotoğraf gösteriliyor'
+                            : 'Fotoğraf yüklenmezse yalnızca metin bölümü gösterilir'}
+                        </span>
+                      </div>
+                      {config.aboutImage && (
+                        <button
+                          type="button"
+                          onClick={() => setConfig({ ...config, aboutImage: '' })}
+                          className="text-xs font-medium text-stone-500 hover:text-red-600"
+                        >
+                          Fotoğrafı Kaldır
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-4">
+                      {config.aboutImage && (
+                        <img
+                          src={assetUrl(config.aboutImage, previewOverrides)}
+                          alt="Hikâye ve Süreç önizleme"
+                          className="h-20 w-20 rounded-xl border border-stone-200 bg-white object-cover"
+                        />
+                      )}
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-stone-300 bg-white px-4 py-2.5 text-xs font-medium text-stone-700 hover:border-[#8B5E3C]">
+                        <Upload className="h-4 w-4 text-[#8B5E3C]" />
+                        {aboutImageProcessing
+                          ? 'Fotoğraf hazırlanıyor...'
+                          : config.aboutImage
+                            ? 'Fotoğrafı Değiştir'
+                            : 'Özel Fotoğraf Yükle'}
+                        <input
+                          type="file"
+                          accept="image/*,.heic,.heif"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const raw = e.target.files?.[0]
+                            e.target.value = ''
+                            if (!raw) return
+                            setFormError('')
+                            setAboutImageProcessing(true)
+                            try {
+                              const processed = await processImageForWeb(raw)
+                              const blobUrl = URL.createObjectURL(processed)
+                              createdBlobUrlsRef.current.add(blobUrl)
+                              setPendingFilesByUrl((prev) => ({
+                                ...prev,
+                                [blobUrl]: processed,
+                              }))
+                              setConfig((prev) => ({ ...prev, aboutImage: blobUrl }))
+                            } catch (err) {
+                              setFormError(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Fotoğraf işlenemedi.'
+                              )
+                            } finally {
+                              setAboutImageProcessing(false)
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    disabled={publishing || aboutImageProcessing}
+                    onClick={handlePublishAll}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1B1A] py-3 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C] disabled:opacity-60"
+                  >
+                    <Save className="h-4 w-4" />
+                    {publishing ? 'Yayınlanıyor...' : 'Ayarları Kaydet ve Yayınla'}
+                  </button>
                 </div>
               </div>
             )}

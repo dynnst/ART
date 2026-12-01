@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Mail, MapPin, MessageCircle, Send, Phone, Palette } from 'lucide-react'
+import { Mail, MapPin, MessageCircle, Send, Phone } from 'lucide-react'
 import { InstagramIcon } from './Icons'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 import type { SiteConfig } from '../types'
@@ -31,62 +31,58 @@ export function AboutAndContact({
     )
   }
 
+  const showAbout = config.showAbout !== false
+
   return (
     <>
-      <section id="hakkimda" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
-              {showcaseImage ? (
-                <img
-                  src={assetUrl(showcaseImage, previewOverrides)}
-                  alt={showcaseTitle || 'Atölye çalışması'}
-                  className="aspect-[4/4] w-full rounded-xl object-cover"
-                />
-              ) : (
-                <div className="flex aspect-[4/4] w-full flex-col items-center justify-center rounded-xl bg-stone-100 p-8 text-center">
-                  <Palette className="h-10 w-10 text-[#8B5E3C]/60" />
-                  <p className="font-display mt-3 text-xl font-medium text-stone-700">
-                    {config.brandName}
-                  </p>
-                  <p className="mt-1 text-xs text-stone-500">{config.tagline}</p>
+      {showAbout && (
+        <section id="hakkimda" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            {showcaseImage && (
+              <div className="lg:col-span-5">
+                <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
+                  <img
+                    src={assetUrl(showcaseImage, previewOverrides)}
+                    alt={showcaseTitle || config.aboutTitle}
+                    className="aspect-[4/4] w-full rounded-xl object-cover"
+                  />
                 </div>
-              )}
+              </div>
+            )}
+
+            <div className={showcaseImage ? 'lg:col-span-7' : 'mx-auto max-w-3xl lg:col-span-12'}>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
+                03 / Hikâye &amp; Süreç
+              </span>
+              <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[#1C1B1A] sm:text-4xl">
+                {config.aboutTitle}
+              </h2>
+              <div className="mt-5 space-y-4 text-sm leading-relaxed text-stone-600 sm:text-base">
+                {config.aboutParagraphs
+                  .filter((p) => p.trim())
+                  .map((p, idx) => (
+                    <p key={idx}>{p}</p>
+                  ))}
+              </div>
+
+              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-stone-200 pt-6">
+                <div>
+                  <div className="font-display text-2xl font-semibold text-[#1C1B1A]">%100</div>
+                  <div className="text-xs text-stone-500">El Emeği Üretim</div>
+                </div>
+                <div>
+                  <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Özgün</div>
+                  <div className="text-xs text-stone-500">Kişiye Özel Tasarım</div>
+                </div>
+                <div>
+                  <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Zanaat</div>
+                  <div className="text-xs text-stone-500">Karakalem, Oya &amp; Örgü</div>
+                </div>
+              </div>
             </div>
           </div>
-
-          <div className="lg:col-span-7">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
-              03 / Hikâye &amp; Süreç
-            </span>
-            <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[#1C1B1A] sm:text-4xl">
-              {config.aboutTitle}
-            </h2>
-            <div className="mt-5 space-y-4 text-sm leading-relaxed text-stone-600 sm:text-base">
-              {config.aboutParagraphs
-                .filter((p) => p.trim())
-                .map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-            </div>
-
-            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-stone-200 pt-6">
-              <div>
-                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">%100</div>
-                <div className="text-xs text-stone-500">El Emeği Üretim</div>
-              </div>
-              <div>
-                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Özgün</div>
-                <div className="text-xs text-stone-500">Kişiye Özel Tasarım</div>
-              </div>
-              <div>
-                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Zanaat</div>
-                <div className="text-xs text-stone-500">Karakalem, Oya &amp; Örgü</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section
         id="iletisim"
