@@ -1,7 +1,23 @@
 import { ArrowDownRight, Palette, ShoppingBag } from 'lucide-react'
-import { siteConfig, assetUrl } from '../data/siteConfig'
+import { assetUrl } from '../data/siteConfig'
+import { formatPrice } from './ShopSection'
+import type { Artwork, BagProduct, SiteConfig } from '../types'
 
-export function Hero() {
+interface HeroProps {
+  config: SiteConfig
+  featuredArtwork?: Artwork
+  featuredProduct?: BagProduct
+  previewOverrides?: Record<string, string>
+}
+
+export function Hero({
+  config,
+  featuredArtwork,
+  featuredProduct,
+  previewOverrides,
+}: HeroProps) {
+  const productImg = featuredProduct?.images?.[0]
+
   return (
     <section className="paper-texture relative overflow-hidden border-b border-stone-200/80">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:px-8">
@@ -12,11 +28,11 @@ export function Hero() {
           </div>
 
           <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[#1C1B1A] sm:text-5xl lg:text-6xl">
-            {siteConfig.heroTitle}
+            {config.heroTitle}
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
-            {siteConfig.heroDescription}
+            {config.heroDescription}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -43,16 +59,24 @@ export function Hero() {
             href="#karakalem"
             className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm transition-transform duration-300 hover:-translate-y-1"
           >
-            <div className="aspect-[3/4] overflow-hidden rounded-xl bg-stone-100">
-              <img
-                src={assetUrl('/images/drawing-portrait.jpg')}
-                alt="Karakalem portre çalışması"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
+            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-stone-100">
+              {featuredArtwork?.image ? (
+                <img
+                  src={assetUrl(featuredArtwork.image, previewOverrides)}
+                  alt={featuredArtwork.title}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <Palette className="h-8 w-8 text-stone-300" />
+              )}
             </div>
-            <div className="mt-2.5 flex items-center justify-between px-1 pb-1">
-              <span className="font-display text-lg font-medium text-[#1C1B1A]">Karakalem</span>
-              <span className="text-xs text-stone-500">Sergi &amp; Arşiv</span>
+            <div className="mt-2.5 flex items-center justify-between gap-2 px-1 pb-1">
+              <span className="font-display truncate text-lg font-medium text-[#1C1B1A]">
+                {featuredArtwork ? featuredArtwork.title : 'Karakalem'}
+              </span>
+              <span className="shrink-0 text-xs text-stone-500">
+                {featuredArtwork ? featuredArtwork.category : 'Sergi & Arşiv'}
+              </span>
             </div>
           </a>
 
@@ -60,16 +84,26 @@ export function Hero() {
             href="#cantalar"
             className="group relative mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm transition-transform duration-300 hover:-translate-y-1"
           >
-            <div className="aspect-[3/4] overflow-hidden rounded-xl bg-stone-100">
-              <img
-                src={assetUrl('/images/bag-raffia.jpg')}
-                alt="El örmesi rafya çanta"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
+            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-stone-100">
+              {productImg ? (
+                <img
+                  src={assetUrl(productImg, previewOverrides)}
+                  alt={featuredProduct?.name || 'El örmesi çanta'}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <ShoppingBag className="h-8 w-8 text-stone-300" />
+              )}
             </div>
-            <div className="mt-2.5 flex items-center justify-between px-1 pb-1">
-              <span className="font-display text-lg font-medium text-[#1C1B1A]">Örme Çanta</span>
-              <span className="text-xs font-medium text-[#8B5E3C]">1.450 ₺</span>
+            <div className="mt-2.5 flex items-center justify-between gap-2 px-1 pb-1">
+              <span className="font-display truncate text-lg font-medium text-[#1C1B1A]">
+                {featuredProduct ? featuredProduct.name : 'Örme Çanta'}
+              </span>
+              {featuredProduct && (
+                <span className="shrink-0 text-xs font-medium text-[#8B5E3C]">
+                  {formatPrice(featuredProduct.price)}
+                </span>
+              )}
             </div>
           </a>
         </div>

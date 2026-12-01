@@ -26,3 +26,18 @@ export interface BagProduct {
   images: string[]
   description: string
 }
+
+export interface SiteConfig {
+  brandName: string
+  tagline: string
+  heroTitle: string
+  heroDescription: string
+  aboutTitle: string
+  aboutParagraphs: string[]
+  whatsappNumber: string
+  phoneDisplay: string
+  instagramHandle: string
+  email: string
+  location: string
+}
+

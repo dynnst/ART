@@ -1,20 +1,21 @@
 import { Lock } from 'lucide-react'
-import { siteConfig } from '../data/siteConfig'
+import type { SiteConfig } from '../types'
 
 interface FooterProps {
+  config: SiteConfig
   onOpenAdmin: () => void
 }
 
-export function Footer({ onOpenAdmin }: FooterProps) {
+export function Footer({ config, onOpenAdmin }: FooterProps) {
   return (
     <footer className="border-t border-white/10 bg-[#141312] py-6 text-center text-xs text-stone-400">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8">
         <span>
-          © {new Date().getFullYear()} {siteConfig.brandName}. Tüm hakları saklıdır.
+          © {new Date().getFullYear()} {config.brandName}. Tüm hakları saklıdır.
         </span>
 
         <div className="flex items-center gap-4">
-          <span>Karakalem Çalışmalar &amp; El İşi Örme Çantalar</span>
+          <span>{config.tagline}</span>
           <button
             type="button"
             onClick={onOpenAdmin}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -20,23 +20,39 @@ import artworksJson from '../data/artworks.json'
 import productsJson from '../data/products.json'
 import siteConfigJson from '../data/siteConfig.json'
 import { assetUrl } from '../data/siteConfig'
-import type { Artwork, BagProduct, StockStatus } from '../types'
+import type { Artwork, BagProduct, SiteConfig, StockStatus } from '../types'
+import type { StorefrontPayload } from '../App'
 import {
-  commitJsonFile,
+  buildImagePaths,
+  commitBatchToGitHub,
   fetchJsonFromGitHub,
-  uploadImageToGitHub,
   verifyGitHubToken,
+  type BatchCommitEntry,
 } from '../utils/githubApi'
 
 interface AdminPanelProps {
   onClose: () => void
+  onDataUpdate: (payload: StorefrontPayload) => void
 }
 
 type AdminTab = 'artworks' | 'products' | 'settings'
 
 const TOKEN_STORAGE_KEY = 'art_admin_github_token'
 
-export function AdminPanel({ onClose }: AdminPanelProps) {
+function collectImagePaths(artList: Artwork[], bagList: BagProduct[]): string[] {
+  const paths = new Set<string>()
+  for (const art of artList) {
+    if (art.image?.startsWith('/images/')) paths.add(art.image)
+  }
+  for (const bag of bagList) {
+    for (const img of bag.images || []) {
+      if (img?.startsWith('/images/')) paths.add(img)
+    }
+  }
+  return Array.from(paths)
+}
+
+export function AdminPanel({ onClose, onDataUpdate }: AdminPanelProps) {
   const [token, setToken] = useState<string>(
     () => localStorage.getItem(TOKEN_STORAGE_KEY) || ''
   )
@@ -59,12 +75,43 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     productsJson.items as BagProduct[]
   )
 
-  const [config, setConfig] = useState(siteConfigJson)
+  const [config, setConfig] = useState<SiteConfig>(siteConfigJson)
+  const [knownRepoImages, setKnownRepoImages] = useState<string[]>(() =>
+    collectImagePaths(artworksJson.items, productsJson.items as BagProduct[])
+  )
 
   // Pending image files mapped by item id (local preview -> uploaded on publish)
   const [pendingArtFiles, setPendingArtFiles] = useState<Record<string, File>>({})
   const [pendingBagFiles, setPendingBagFiles] = useState<Record<string, File>>({})
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({})
+  const handedOffUrlsRef = useRef<Set<string>>(new Set())
+  const previewUrlsRef = useRef<Record<string, string>>({})
+  previewUrlsRef.current = previewUrls
+
+  const updatePreviewUrl = (id: string, nextUrl: string | null) => {
+    setPreviewUrls((prev) => {
+      const oldUrl = prev[id]
+      if (oldUrl && oldUrl !== nextUrl && !handedOffUrlsRef.current.has(oldUrl)) {
+        URL.revokeObjectURL(oldUrl)
+      }
+      if (!nextUrl) {
+        const copy = { ...prev }
+        delete copy[id]
+        return copy
+      }
+      return { ...prev, [id]: nextUrl }
+    })
+  }
+
+  useEffect(() => {
+    return () => {
+      for (const url of Object.values(previewUrlsRef.current)) {
+        if (!handedOffUrlsRef.current.has(url)) {
+          URL.revokeObjectURL(url)
+        }
+      }
+    }
+  }, [])
 
   // Category inputs
   const [newArtCat, setNewArtCat] = useState('')
@@ -127,6 +174,14 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
         setBagCategories(freshProd.categories)
         setBagItems(freshProd.items)
         setConfig(freshCfg)
+        setKnownRepoImages(collectImagePaths(freshArt.items, freshProd.items))
+        onDataUpdate({
+          artworks: freshArt.items,
+          artworkCategories: freshArt.categories,
+          products: freshProd.items,
+          productCategories: freshProd.categories,
+          config: freshCfg,
+        })
       } catch {
         // Fallback to bundled JSON silently if offline
       } finally {
@@ -138,7 +193,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     return () => {
       cancelled = true
     }
-  }, [isAuthenticated, token])
+  }, [isAuthenticated, token, onDataUpdate])
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
@@ -174,11 +229,41 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     setNewArtCat('')
   }
 
+  const handleDeleteArtCategory = (cat: string) => {
+    const usedCount = artItems.filter((item) => item.category === cat).length
+    if (usedCount > 0) {
+      const ok = window.confirm(
+        `"${cat}" kategorisinde ${usedCount} çalışma bulunuyor. Kategoriyi silerseniz bu çalışmalar sitede yine kendi kategorisiyle görünmeye devam eder. Devam edilsin mi?`
+      )
+      if (!ok) return
+    }
+    const next = artCategories.filter((c) => c !== cat)
+    setArtCategories(next)
+    if (artCategory === cat) {
+      setArtCategory(next[0] || '')
+    }
+  }
+
   const handleAddBagCategory = () => {
     const val = newBagCat.trim()
     if (!val || bagCategories.includes(val)) return
     setBagCategories([...bagCategories, val])
     setNewBagCat('')
+  }
+
+  const handleDeleteBagCategory = (cat: string) => {
+    const usedCount = bagItems.filter((item) => item.category === cat).length
+    if (usedCount > 0) {
+      const ok = window.confirm(
+        `"${cat}" kategorisinde ${usedCount} ürün bulunuyor. Kategoriyi silerseniz bu ürünler sitede yine kendi kategorisiyle görünmeye devam eder. Devam edilsin mi?`
+      )
+      if (!ok) return
+    }
+    const next = bagCategories.filter((c) => c !== cat)
+    setBagCategories(next)
+    if (bagCategory === cat) {
+      setBagCategory(next[0] || '')
+    }
   }
 
   const resetArtForm = () => {
@@ -234,7 +319,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
       )
       if (artFile && localPreview) {
         setPendingArtFiles((prev) => ({ ...prev, [editingArtId]: artFile }))
-        setPreviewUrls((prev) => ({ ...prev, [editingArtId]: localPreview }))
+        updatePreviewUrl(editingArtId, localPreview)
       }
       resetArtForm()
       return
@@ -257,7 +342,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
 
     setArtItems([newItem, ...artItems])
     setPendingArtFiles((prev) => ({ ...prev, [id]: artFile! }))
-    setPreviewUrls((prev) => ({ ...prev, [id]: localPreview }))
+    updatePreviewUrl(id, localPreview)
     resetArtForm()
   }
 
@@ -317,7 +402,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
       )
       if (bagFile && localPreview) {
         setPendingBagFiles((prev) => ({ ...prev, [editingBagId]: bagFile }))
-        setPreviewUrls((prev) => ({ ...prev, [editingBagId]: localPreview }))
+        updatePreviewUrl(editingBagId, localPreview)
       }
       resetBagForm()
       return
@@ -341,70 +426,95 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
 
     setBagItems([newBag, ...bagItems])
     setPendingBagFiles((prev) => ({ ...prev, [id]: bagFile! }))
-    setPreviewUrls((prev) => ({ ...prev, [id]: localPreview }))
+    updatePreviewUrl(id, localPreview)
     resetBagForm()
   }
 
   const handlePublishAll = async () => {
     setPublishing(true)
     setPublishError('')
-    setPublishStatus('Görseller yükleniyor...')
+    setPublishStatus('Değişiklikler tek seferde GitHub’a hazırlanıyor...')
 
     try {
-      const finalArtItems: Artwork[] = []
-      for (const item of artItems) {
+      const entries: BatchCommitEntry[] = []
+      const uploadedOverrides: Record<string, string> = {}
+
+      const finalArtItems: Artwork[] = artItems.map((item) => {
         const pendingFile = pendingArtFiles[item.id]
-        if (pendingFile) {
-          setPublishStatus(`"${item.title}" görseli GitHub'a yükleniyor...`)
-          const uploadedPath = await uploadImageToGitHub(token, pendingFile)
-          finalArtItems.push({ ...item, image: uploadedPath })
-        } else {
-          finalArtItems.push(item)
+        if (!pendingFile) return item
+        const { repoPath, publicPath } = buildImagePaths(pendingFile)
+        entries.push({ path: repoPath, kind: 'file', file: pendingFile })
+        if (previewUrls[item.id]) {
+          handedOffUrlsRef.current.add(previewUrls[item.id])
+          uploadedOverrides[publicPath] = previewUrls[item.id]
         }
-      }
+        return { ...item, image: publicPath }
+      })
 
-      const finalBagItems: BagProduct[] = []
-      for (const item of bagItems) {
+      const finalBagItems: BagProduct[] = bagItems.map((item) => {
         const pendingFile = pendingBagFiles[item.id]
-        if (pendingFile) {
-          setPublishStatus(`"${item.name}" fotoğrafı GitHub'a yükleniyor...`)
-          const uploadedPath = await uploadImageToGitHub(token, pendingFile)
-          finalBagItems.push({ ...item, images: [uploadedPath] })
-        } else {
-          finalBagItems.push(item)
+        if (!pendingFile) return item
+        const { repoPath, publicPath } = buildImagePaths(pendingFile)
+        entries.push({ path: repoPath, kind: 'file', file: pendingFile })
+        if (previewUrls[item.id]) {
+          handedOffUrlsRef.current.add(previewUrls[item.id])
+          uploadedOverrides[publicPath] = previewUrls[item.id]
+        }
+        return { ...item, images: [publicPath] }
+      })
+
+      const referencedImages = new Set(collectImagePaths(finalArtItems, finalBagItems))
+      for (const oldImg of knownRepoImages) {
+        if (!referencedImages.has(oldImg)) {
+          entries.push({ path: `public${oldImg}`, kind: 'delete' })
         }
       }
 
-      setPublishStatus('Karakalem verileri kaydediliyor...')
-      await commitJsonFile(
-        token,
-        'src/data/artworks.json',
-        { categories: artCategories, items: finalArtItems },
-        'admin: update artworks and categories'
+      const sanitizedConfig: SiteConfig = {
+        ...config,
+        aboutParagraphs: config.aboutParagraphs.map((p) => p.trim()).filter(Boolean),
+      }
+
+      entries.push(
+        {
+          path: 'src/data/artworks.json',
+          kind: 'json',
+          data: { categories: artCategories, items: finalArtItems },
+        },
+        {
+          path: 'src/data/products.json',
+          kind: 'json',
+          data: { categories: bagCategories, items: finalBagItems },
+        },
+        {
+          path: 'src/data/siteConfig.json',
+          kind: 'json',
+          data: sanitizedConfig,
+        }
       )
 
-      setPublishStatus('Örme çanta verileri kaydediliyor...')
-      await commitJsonFile(
-        token,
-        'src/data/products.json',
-        { categories: bagCategories, items: finalBagItems },
-        'admin: update products and categories'
-      )
+      setPublishStatus('Tek commit ile GitHub’a yayınlanıyor...')
+      await commitBatchToGitHub(token, entries, 'admin: publish atelier updates')
 
-      setPublishStatus('Site ayarları kaydediliyor...')
-      await commitJsonFile(
-        token,
-        'src/data/siteConfig.json',
-        config,
-        'admin: update site settings'
-      )
-
+      setConfig(sanitizedConfig)
       setArtItems(finalArtItems)
       setBagItems(finalBagItems)
+      setKnownRepoImages(Array.from(referencedImages))
       setPendingArtFiles({})
       setPendingBagFiles({})
+      setPreviewUrls({})
+
+      onDataUpdate({
+        artworks: finalArtItems,
+        artworkCategories: artCategories,
+        products: finalBagItems,
+        productCategories: bagCategories,
+        config: sanitizedConfig,
+        previewOverrides: uploadedOverrides,
+      })
+
       setPublishStatus(
-        'Başarıyla yayınlandı! Siteniz ~35–45 saniye içinde otomatik güncellenecektir.'
+        'Başarıyla yayınlandı! Site önizlemesi güncellendi; canlı GitHub Pages sürümü ~35–45 saniye içinde yenilenecektir.'
       )
     } catch (err) {
       setPublishError(
@@ -591,9 +701,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                           {cat}
                           <button
                             type="button"
-                            onClick={() =>
-                              setArtCategories(artCategories.filter((c) => c !== cat))
-                            }
+                            onClick={() => handleDeleteArtCategory(cat)}
                             className="text-stone-400 hover:text-red-600"
                           >
                             <X className="h-3 w-3" />
@@ -765,7 +873,16 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                         <button
                           type="button"
                           onClick={() => {
+                            if (!window.confirm(`"${item.title}" çalışmasını silmek istiyor musunuz?`)) {
+                              return
+                            }
                             if (editingArtId === item.id) resetArtForm()
+                            updatePreviewUrl(item.id, null)
+                            setPendingArtFiles((prev) => {
+                              const copy = { ...prev }
+                              delete copy[item.id]
+                              return copy
+                            })
                             setArtItems(artItems.filter((a) => a.id !== item.id))
                           }}
                           title="Sil"
@@ -797,9 +914,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                           {cat}
                           <button
                             type="button"
-                            onClick={() =>
-                              setBagCategories(bagCategories.filter((c) => c !== cat))
-                            }
+                            onClick={() => handleDeleteBagCategory(cat)}
                             className="text-stone-400 hover:text-red-600"
                           >
                             <X className="h-3 w-3" />
@@ -955,7 +1070,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                       }`}
                     >
                       <img
-                        src={previewUrls[item.id] || assetUrl(item.images[0])}
+                        src={previewUrls[item.id] || assetUrl(item.images?.[0] || '')}
                         alt={item.name}
                         className="h-20 w-20 shrink-0 rounded-lg bg-stone-100 object-cover"
                       />
@@ -1013,7 +1128,16 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                         <button
                           type="button"
                           onClick={() => {
+                            if (!window.confirm(`"${item.name}" ürününü silmek istiyor musunuz?`)) {
+                              return
+                            }
                             if (editingBagId === item.id) resetBagForm()
+                            updatePreviewUrl(item.id, null)
+                            setPendingBagFiles((prev) => {
+                              const copy = { ...prev }
+                              delete copy[item.id]
+                              return copy
+                            })
                             setBagItems(bagItems.filter((b) => b.id !== item.id))
                           }}
                           title="Sil"
@@ -1114,6 +1238,17 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-stone-600">
+                    Alt Başlık (Tagline)
+                  </label>
+                  <input
+                    type="text"
+                    value={config.tagline}
+                    onChange={(e) => setConfig({ ...config, tagline: e.target.value })}
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">
                     Ana Başlık
                   </label>
                   <input
@@ -1132,6 +1267,33 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                     value={config.heroDescription}
                     onChange={(e) =>
                       setConfig({ ...config, heroDescription: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                    Hakkımda Başlığı
+                  </label>
+                  <input
+                    type="text"
+                    value={config.aboutTitle}
+                    onChange={(e) => setConfig({ ...config, aboutTitle: e.target.value })}
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                    Hakkımda Paragrafları (Her paragrafı boş satırla ayırın)
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={config.aboutParagraphs.join('\n\n')}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        aboutParagraphs: e.target.value.split('\n\n'),
+                      })
                     }
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                   />

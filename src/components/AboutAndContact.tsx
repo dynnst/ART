@@ -1,9 +1,22 @@
 import { useState, type FormEvent } from 'react'
-import { Mail, MapPin, MessageCircle, Send, Phone } from 'lucide-react'
+import { Mail, MapPin, MessageCircle, Send, Phone, Palette } from 'lucide-react'
 import { InstagramIcon } from './Icons'
-import { siteConfig, buildWhatsAppLink, assetUrl } from '../data/siteConfig'
+import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
+import type { SiteConfig } from '../types'
 
-export function AboutAndContact() {
+interface AboutAndContactProps {
+  config: SiteConfig
+  showcaseImage?: string
+  showcaseTitle?: string
+  previewOverrides?: Record<string, string>
+}
+
+export function AboutAndContact({
+  config,
+  showcaseImage,
+  showcaseTitle,
+  previewOverrides,
+}: AboutAndContactProps) {
   const [name, setName] = useState('')
   const [topic, setTopic] = useState('Özel Karakalem Portre')
   const [note, setNote] = useState('')
@@ -11,7 +24,11 @@ export function AboutAndContact() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     const text = `Merhaba, ben ${name || 'ziyaretçi'}. Konu: ${topic}. ${note}`
-    window.open(buildWhatsAppLink(text), '_blank', 'noopener,noreferrer')
+    window.open(
+      buildWhatsAppLink(text, config.whatsappNumber),
+      '_blank',
+      'noopener,noreferrer'
+    )
   }
 
   return (
@@ -20,11 +37,21 @@ export function AboutAndContact() {
         <div className="grid items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
-              <img
-                src={assetUrl('/images/drawing-stilllife.jpg')}
-                alt="Atölye çalışması"
-                className="aspect-[4/4] w-full rounded-xl object-cover"
-              />
+              {showcaseImage ? (
+                <img
+                  src={assetUrl(showcaseImage, previewOverrides)}
+                  alt={showcaseTitle || 'Atölye çalışması'}
+                  className="aspect-[4/4] w-full rounded-xl object-cover"
+                />
+              ) : (
+                <div className="flex aspect-[4/4] w-full flex-col items-center justify-center rounded-xl bg-stone-100 p-8 text-center">
+                  <Palette className="h-10 w-10 text-[#8B5E3C]/60" />
+                  <p className="font-display mt-3 text-xl font-medium text-stone-700">
+                    {config.brandName}
+                  </p>
+                  <p className="mt-1 text-xs text-stone-500">{config.tagline}</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -33,12 +60,14 @@ export function AboutAndContact() {
               03 / Hikâye &amp; Süreç
             </span>
             <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[#1C1B1A] sm:text-4xl">
-              {siteConfig.aboutTitle}
+              {config.aboutTitle}
             </h2>
             <div className="mt-5 space-y-4 text-sm leading-relaxed text-stone-600 sm:text-base">
-              {siteConfig.aboutParagraphs.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
+              {config.aboutParagraphs
+                .filter((p) => p.trim())
+                .map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
             </div>
 
             <div className="mt-8 grid grid-cols-3 gap-4 border-t border-stone-200 pt-6">
@@ -78,30 +107,30 @@ export function AboutAndContact() {
             <div className="mt-8 space-y-4 text-sm text-stone-300">
               <div className="flex items-center gap-3">
                 <MapPin className="h-4 w-4 text-[#C89B7B]" />
-                <span>{siteConfig.location}</span>
+                <span>{config.location}</span>
               </div>
               <a
-                href={`tel:+${siteConfig.whatsappNumber}`}
+                href={`tel:+${config.whatsappNumber}`}
                 className="flex items-center gap-3 hover:text-white"
               >
                 <Phone className="h-4 w-4 text-[#C89B7B]" />
-                <span>{siteConfig.phoneDisplay}</span>
+                <span>{config.phoneDisplay}</span>
               </a>
               <a
-                href={`mailto:${siteConfig.email}`}
+                href={`mailto:${config.email}`}
                 className="flex items-center gap-3 hover:text-white"
               >
                 <Mail className="h-4 w-4 text-[#C89B7B]" />
-                <span>{siteConfig.email}</span>
+                <span>{config.email}</span>
               </a>
               <a
-                href={`https://instagram.com/${siteConfig.instagramHandle}`}
+                href={`https://instagram.com/${config.instagramHandle}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-3 hover:text-white"
               >
                 <InstagramIcon className="h-4 w-4 text-[#C89B7B]" />
-                <span>@{siteConfig.instagramHandle}</span>
+                <span>@{config.instagramHandle}</span>
               </a>
             </div>
           </div>

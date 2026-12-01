@@ -138,6 +138,9 @@ content:
       - name: whatsappNumber
         label: WhatsApp Numarası (905xxxxxxxxx)
         type: string
+      - name: phoneDisplay
+        label: Görünen Telefon Numarası
+        type: string
       - name: instagramHandle
         label: Instagram Kullanıcı Adı (@ olmadan)
         type: string

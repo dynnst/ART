@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react'
 import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
-import type { Artwork } from '../types'
+import type { Artwork, SiteConfig } from '../types'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 
 interface LightboxModalProps {
   artwork: Artwork | null
   artworks: Artwork[]
+  config: SiteConfig
+  previewOverrides?: Record<string, string>
   onClose: () => void
   onNavigate: (artwork: Artwork) => void
 }
 
-export function LightboxModal({ artwork, artworks, onClose, onNavigate }: LightboxModalProps) {
+export function LightboxModal({
+  artwork,
+  artworks,
+  config,
+  previewOverrides,
+  onClose,
+  onNavigate,
+}: LightboxModalProps) {
   const [zoomed, setZoomed] = useState(false)
 
   useEffect(() => {
@@ -19,6 +28,9 @@ export function LightboxModal({ artwork, artworks, onClose, onNavigate }: Lightb
 
   useEffect(() => {
     if (!artwork) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -35,7 +47,10 @@ export function LightboxModal({ artwork, artworks, onClose, onNavigate }: Lightb
     }
 
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [artwork, artworks, onClose, onNavigate])
 
   if (!artwork) return null
@@ -66,7 +81,7 @@ export function LightboxModal({ artwork, artworks, onClose, onNavigate }: Lightb
         {/* Image viewport with zoom */}
         <div className="relative flex items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:min-h-[540px]">
           <img
-            src={assetUrl(artwork.image)}
+            src={assetUrl(artwork.image, previewOverrides)}
             alt={artwork.title}
             onClick={() => setZoomed((z) => !z)}
             className={`max-h-[68vh] cursor-zoom-in rounded-lg object-contain transition-transform duration-300 lg:max-h-[82vh] ${
@@ -144,7 +159,8 @@ export function LightboxModal({ artwork, artworks, onClose, onNavigate }: Lightb
           <div className="mt-8 border-t border-stone-200 pt-5">
             <a
               href={buildWhatsAppLink(
-                `Merhaba, "${artwork.title}" (${artwork.dimensions}) adlı karakalem çalışmanız hakkında bilgi almak istiyorum.`
+                `Merhaba, "${artwork.title}" (${artwork.dimensions}) adlı karakalem çalışmanız hakkında bilgi almak istiyorum.`,
+                config.whatsappNumber
               )}
               target="_blank"
               rel="noreferrer"

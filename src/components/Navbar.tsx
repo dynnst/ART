@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { Menu, X, MessageCircle } from 'lucide-react'
 import { InstagramIcon } from './Icons'
-import { siteConfig, buildWhatsAppLink } from '../data/siteConfig'
+import { buildWhatsAppLink } from '../data/siteConfig'
+import type { SiteConfig } from '../types'
 
-export function Navbar() {
+interface NavbarProps {
+  config: SiteConfig
+}
+
+export function Navbar({ config }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const navLinks = [
@@ -18,7 +23,7 @@ export function Navbar() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         <a href="#" className="group flex flex-col">
           <span className="font-display text-2xl font-semibold tracking-tight text-[#1C1B1A] sm:text-3xl">
-            {siteConfig.brandName}
+            {config.brandName}
           </span>
           <span className="text-[11px] uppercase tracking-[0.2em] text-stone-500">
             Atölye &amp; Galeri
@@ -39,7 +44,7 @@ export function Navbar() {
 
         <div className="hidden items-center gap-3 md:flex">
           <a
-            href={`https://instagram.com/${siteConfig.instagramHandle}`}
+            href={`https://instagram.com/${config.instagramHandle}`}
             target="_blank"
             rel="noreferrer"
             aria-label="Instagram"
@@ -48,7 +53,10 @@ export function Navbar() {
             <InstagramIcon className="h-4 w-4" />
           </a>
           <a
-            href={buildWhatsAppLink('Merhaba, çalışmalarınız ve ürünleriniz hakkında bilgi almak istiyorum.')}
+            href={buildWhatsAppLink(
+              'Merhaba, çalışmalarınız ve ürünleriniz hakkında bilgi almak istiyorum.',
+              config.whatsappNumber
+            )}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-full bg-[#1C1B1A] px-4 py-2 text-xs font-medium tracking-wide text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
@@ -82,7 +90,10 @@ export function Navbar() {
               </a>
             ))}
             <a
-              href={buildWhatsAppLink('Merhaba, çalışmalarınız ve ürünleriniz hakkında bilgi almak istiyorum.')}
+              href={buildWhatsAppLink(
+                'Merhaba, çalışmalarınız ve ürünleriniz hakkında bilgi almak istiyorum.',
+                config.whatsappNumber
+              )}
               target="_blank"
               rel="noreferrer"
               className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1B1A] px-4 py-2.5 text-sm font-medium text-[#FAF8F5]"

@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react'
-import { X, MessageCircle, CheckCircle2 } from 'lucide-react'
+import { X, MessageCircle, CheckCircle2, ShoppingBag } from 'lucide-react'
 import { InstagramIcon } from './Icons'
-import type { BagProduct } from '../types'
-import { buildWhatsAppLink, siteConfig, assetUrl } from '../data/siteConfig'
+import type { BagProduct, SiteConfig } from '../types'
+import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 import { formatPrice } from './ShopSection'
 
 interface ProductModalProps {
   product: BagProduct | null
+  config: SiteConfig
+  previewOverrides?: Record<string, string>
   onClose: () => void
 }
 
-export function ProductModal({ product, onClose }: ProductModalProps) {
+export function ProductModal({
+  product,
+  config,
+  previewOverrides,
+  onClose,
+}: ProductModalProps) {
   const [activeImage, setActiveImage] = useState(0)
 
   useEffect(() => {
@@ -19,14 +26,21 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
 
   useEffect(() => {
     if (!product) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKey)
+    }
   }, [product, onClose])
 
   if (!product) return null
+
+  const currentImg = product.images?.[activeImage] ?? product.images?.[0]
 
   return (
     <div
@@ -48,26 +62,34 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
 
         {/* Product image */}
         <div className="flex flex-col bg-stone-100 p-4 md:col-span-6">
-          <div className="aspect-square overflow-hidden rounded-xl bg-white">
-            <img
-              src={assetUrl(product.images[activeImage] ?? product.images[0])}
-              alt={product.name}
-              className="h-full w-full object-cover"
-            />
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white">
+            {currentImg ? (
+              <img
+                src={assetUrl(currentImg, previewOverrides)}
+                alt={product.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <ShoppingBag className="h-10 w-10 text-stone-300" />
+            )}
           </div>
 
           {product.images.length > 1 && (
             <div className="mt-3 flex gap-2 overflow-x-auto">
               {product.images.map((img, idx) => (
                 <button
-                  key={img}
+                  key={`${img}-${idx}`}
                   type="button"
                   onClick={() => setActiveImage(idx)}
                   className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${
                     activeImage === idx ? 'border-[#8B5E3C]' : 'border-transparent opacity-70'
                   }`}
                 >
-                  <img src={assetUrl(img)} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={assetUrl(img, previewOverrides)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -120,7 +142,8 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
           <div className="mt-7 flex flex-col gap-2.5 border-t border-stone-200 pt-5">
             <a
               href={buildWhatsAppLink(
-                `Merhaba, "${product.name}" (${formatPrice(product.price)}) ürününü sipariş vermek istiyorum.`
+                `Merhaba, "${product.name}" (${formatPrice(product.price)}) ürününü sipariş vermek istiyorum.`,
+                config.whatsappNumber
               )}
               target="_blank"
               rel="noreferrer"
@@ -130,7 +153,7 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
               WhatsApp ile Sipariş Ver
             </a>
             <a
-              href={`https://instagram.com/${siteConfig.instagramHandle}`}
+              href={`https://instagram.com/${config.instagramHandle}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-5 py-2.5 text-xs font-medium text-stone-700 transition-colors hover:border-stone-500"
