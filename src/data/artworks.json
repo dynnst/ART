@@ -4,9 +4,26 @@
     "Natürmort & Doğa",
     "Eskiz",
     "İğne Oyası",
-    "El Örgüsü Çantalar"
+    "El Örgüsü Çantalar",
+    "Ahyap Yakma Pirografi"
   ],
   "items": [
+    {
+      "id": "art-1796146353584",
+      "title": "Sultan II. Abdülhamid Han Ahşap Yakma (Pirografi) Portre Tablo",
+      "category": "Ahyap Yakma Pirografi",
+      "year": "2026",
+      "dimensions": "35*50",
+      "medium": "El İşçiliği Ahşap Yakma (Pirografi) – Isı Kontrollü Havya İle Gölgeleme ve Tarama Tekniği",
+      "paper": "1. Sınıf Kavak / Ihlamur Kontrplak, Koruyucu Mat/İpek Mat Vernik, Eskitme Desenli Özel Çerçeve",
+      "price": 2500,
+      "image": "/images/1796146355649-picsart_25-05-24_15-38-44-787.jpg",
+      "images": [
+        "/images/1796146355649-picsart_25-05-24_15-38-44-787.jpg"
+      ],
+      "story": "Tarihimizin önemli şahsiyetlerinden Sultan II. Abdülhamid Han’ın portresi, geleneksel ahşap yakma (pirografi) sanatıyla hayat buldu. Tamamen el işçiliğiyle, hiçbir boya veya baskı tekniği kullanılmadan yalnızca yüksek ısının ahşap dokusu üzerindeki doğal ton geçişleriyle işlenen bu tablo, eşsiz bir sanat eseridir. Yüz hatlarındaki derinlik, bakışlardaki gerçekçilik ve eskitme dokulu şık çerçevesiyle hem ofislerinize hem de evinizin en özel köşesine tarihi ve sanatsal bir atmosfer katar. Eser, uzun yıllar formunu ve renk tonlarını koruması için özel koruyucu vernik ile mühürlenmiştir.",
+      "availableForCommission": true
+    },
     {
       "id": "art-1796144858527",
       "title": "Bahar Çiçeği Motifli Mor-Hardal İğne Oyası Pudra Yazma",
