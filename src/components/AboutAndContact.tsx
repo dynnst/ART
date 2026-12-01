@@ -73,15 +73,15 @@ export function AboutAndContact({
             <div className="mt-8 grid grid-cols-3 gap-4 border-t border-stone-200 pt-6">
               <div>
                 <div className="font-display text-2xl font-semibold text-[#1C1B1A]">%100</div>
-                <div className="text-xs text-stone-500">El Yapımı Üretim</div>
+                <div className="text-xs text-stone-500">El Emeği Üretim</div>
               </div>
               <div>
                 <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Özgün</div>
                 <div className="text-xs text-stone-500">Kişiye Özel Tasarım</div>
               </div>
               <div>
-                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Doğal</div>
-                <div className="text-xs text-stone-500">Pamuk &amp; Rafya İpler</div>
+                <div className="font-display text-2xl font-semibold text-[#1C1B1A]">Zanaat</div>
+                <div className="text-xs text-stone-500">Karakalem, Oya &amp; Örgü</div>
               </div>
             </div>
           </div>

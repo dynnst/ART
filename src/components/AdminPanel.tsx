@@ -13,6 +13,7 @@ import {
   Settings,
   ShoppingBag,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react'
 import artworksJson from '../data/artworks.json'
@@ -48,7 +49,11 @@ type AdminTab = 'artworks' | 'products' | 'settings'
 const TOKEN_STORAGE_KEY = 'art_admin_github_token'
 const TAB_STORAGE_KEY = 'art_admin_active_tab'
 
-function collectImagePaths(artList: Artwork[], bagList: BagProduct[]): string[] {
+function collectImagePaths(
+  artList: Artwork[],
+  bagList: BagProduct[],
+  aboutImage?: string
+): string[] {
   const paths = new Set<string>()
   for (const art of artList) {
     for (const img of getArtworkImages(art)) {
@@ -59,6 +64,9 @@ function collectImagePaths(artList: Artwork[], bagList: BagProduct[]): string[] 
     for (const img of bag.images || []) {
       if (img?.startsWith('/images/')) paths.add(img)
     }
+  }
+  if (aboutImage?.startsWith('/images/')) {
+    paths.add(aboutImage)
   }
   return Array.from(paths)
 }
@@ -120,8 +128,13 @@ export function AdminPanel({
 
   const [config, setConfig] = useState<SiteConfig>(siteConfigJson)
   const [knownRepoImages, setKnownRepoImages] = useState<string[]>(() =>
-    collectImagePaths(artworksJson.items, productsJson.items as BagProduct[])
+    collectImagePaths(
+      artworksJson.items,
+      productsJson.items as BagProduct[],
+      siteConfigJson.aboutImage
+    )
   )
+  const [aboutImageProcessing, setAboutImageProcessing] = useState(false)
 
   // Maps local blob: URL -> processed File waiting to be published
   const [pendingFilesByUrl, setPendingFilesByUrl] = useState<Record<string, File>>({})
@@ -203,7 +216,9 @@ export function AdminPanel({
         setBagCategories(freshProd.categories)
         setBagItems(freshProd.items)
         setConfig(freshCfg)
-        setKnownRepoImages(collectImagePaths(freshArt.items, freshProd.items))
+        setKnownRepoImages(
+          collectImagePaths(freshArt.items, freshProd.items, freshCfg.aboutImage)
+        )
         onDataUpdate({
           artworks: freshArt.items,
           artworkCategories: freshArt.categories,
@@ -503,7 +518,13 @@ export function AdminPanel({
         images: (item.images || []).map(resolveImagePath),
       }))
 
-      const referencedImages = new Set(collectImagePaths(finalArtItems, finalBagItems))
+      const resolvedAboutImage = config.aboutImage
+        ? resolveImagePath(config.aboutImage)
+        : ''
+
+      const referencedImages = new Set(
+        collectImagePaths(finalArtItems, finalBagItems, resolvedAboutImage)
+      )
       for (const oldImg of knownRepoImages) {
         if (!referencedImages.has(oldImg)) {
           entries.push({ path: `public${oldImg}`, kind: 'delete' })
@@ -512,6 +533,7 @@ export function AdminPanel({
 
       const sanitizedConfig: SiteConfig = {
         ...config,
+        aboutImage: resolvedAboutImage,
         aboutParagraphs: config.aboutParagraphs.map((p) => p.trim()).filter(Boolean),
       }
 
@@ -1506,6 +1528,80 @@ export function AdminPanel({
                     }
                     className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                   />
+                </div>
+                <div className="rounded-xl border border-stone-200 bg-[#FAF8F5] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="block text-xs font-semibold text-stone-700">
+                        Hikâye &amp; Süreç Fotoğrafı
+                      </span>
+                      <span className="text-[11px] text-stone-500">
+                        {config.aboutImage
+                          ? 'Özel atölye fotoğrafı kullanılıyor'
+                          : 'Seçilmezse otomatik olarak ilk çalışma gösterilir'}
+                      </span>
+                    </div>
+                    {config.aboutImage && (
+                      <button
+                        type="button"
+                        onClick={() => setConfig({ ...config, aboutImage: '' })}
+                        className="text-xs font-medium text-stone-500 hover:text-red-600"
+                      >
+                        Otomatiğe Döndür
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                    {(config.aboutImage || artItems[0]?.image || bagItems[0]?.images?.[0]) && (
+                      <img
+                        src={assetUrl(
+                          config.aboutImage ||
+                            artItems[0]?.image ||
+                            bagItems[0]?.images?.[0] ||
+                            '',
+                          previewOverrides
+                        )}
+                        alt="Hikâye ve Süreç önizleme"
+                        className="h-20 w-20 rounded-xl border border-stone-200 bg-white object-cover"
+                      />
+                    )}
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-stone-300 bg-white px-4 py-2.5 text-xs font-medium text-stone-700 hover:border-[#8B5E3C]">
+                      <Upload className="h-4 w-4 text-[#8B5E3C]" />
+                      {aboutImageProcessing
+                        ? 'Fotoğraf hazırlanıyor...'
+                        : 'Özel Atölye Fotoğrafı Yükle'}
+                      <input
+                        type="file"
+                        accept="image/*,.heic,.heif"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const raw = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!raw) return
+                          setFormError('')
+                          setAboutImageProcessing(true)
+                          try {
+                            const processed = await processImageForWeb(raw)
+                            const blobUrl = URL.createObjectURL(processed)
+                            createdBlobUrlsRef.current.add(blobUrl)
+                            setPendingFilesByUrl((prev) => ({
+                              ...prev,
+                              [blobUrl]: processed,
+                            }))
+                            setConfig((prev) => ({ ...prev, aboutImage: blobUrl }))
+                          } catch (err) {
+                            setFormError(
+                              err instanceof Error
+                                ? err.message
+                                : 'Fotoğraf işlenemedi.'
+                            )
+                          } finally {
+                            setAboutImageProcessing(false)
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                 </div>
               </div>
             )}

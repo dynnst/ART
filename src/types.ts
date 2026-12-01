@@ -43,6 +43,7 @@ export interface SiteConfig {
   heroDescription: string
   aboutTitle: string
   aboutParagraphs: string[]
+  aboutImage?: string
   whatsappNumber: string
   phoneDisplay: string
   instagramHandle: string

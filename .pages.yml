@@ -142,6 +142,9 @@ content:
         label: Hakkımda Paragrafları
         type: text
         list: true
+      - name: aboutImage
+        label: Hikâye & Süreç Fotoğrafı
+        type: image
       - name: whatsappNumber
         label: WhatsApp Numarası (905xxxxxxxxx)
         type: string

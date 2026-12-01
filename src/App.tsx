@@ -86,7 +86,17 @@ export function App() {
     )
   }
 
-  const showcaseArtwork = artworks[1] || artworks[0]
+  const featuredArtwork =
+    artworks.find((a) => /portre|eskiz|natürmort/i.test(a.category)) || artworks[0]
+  const secondaryArtwork =
+    products.length === 0
+      ? artworks.find((a) => a.id !== featuredArtwork?.id)
+      : undefined
+  const aboutShowcaseImage =
+    config.aboutImage || artworks[0]?.image || products[0]?.images?.[0]
+  const aboutShowcaseTitle = config.aboutImage
+    ? config.aboutTitle
+    : artworks[0]?.title || products[0]?.name
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B1A]">
@@ -94,7 +104,8 @@ export function App() {
       <main>
         <Hero
           config={config}
-          featuredArtwork={artworks[0]}
+          featuredArtwork={featuredArtwork}
+          secondaryArtwork={secondaryArtwork}
           featuredProduct={products[0]}
           previewOverrides={previewOverrides}
         />
@@ -114,8 +125,8 @@ export function App() {
         />
         <AboutAndContact
           config={config}
-          showcaseImage={showcaseArtwork?.image || products[0]?.images?.[0]}
-          showcaseTitle={showcaseArtwork?.title || products[0]?.name}
+          showcaseImage={aboutShowcaseImage}
+          showcaseTitle={aboutShowcaseTitle}
           previewOverrides={previewOverrides}
         />
       </main>

@@ -6,6 +6,7 @@ import type { Artwork, BagProduct, SiteConfig } from '../types'
 interface HeroProps {
   config: SiteConfig
   featuredArtwork?: Artwork
+  secondaryArtwork?: Artwork
   featuredProduct?: BagProduct
   previewOverrides?: Record<string, string>
 }
@@ -13,10 +14,20 @@ interface HeroProps {
 export function Hero({
   config,
   featuredArtwork,
+  secondaryArtwork,
   featuredProduct,
   previewOverrides,
 }: HeroProps) {
   const productImg = featuredProduct?.images?.[0]
+  const rightHref = featuredProduct ? '#cantalar' : '#karakalem'
+  const rightImg = productImg || secondaryArtwork?.image
+  const rightAlt = featuredProduct?.name || secondaryArtwork?.title || 'El işi çalışma'
+  const rightTitle = featuredProduct?.name || secondaryArtwork?.title || 'El İşi Ürün'
+  const rightSubtitle = featuredProduct
+    ? formatPrice(featuredProduct.price)
+    : secondaryArtwork?.price != null && secondaryArtwork.price > 0
+      ? formatPrice(secondaryArtwork.price)
+      : secondaryArtwork?.category || ''
 
   return (
     <section className="paper-texture relative overflow-hidden border-b border-stone-200/80">
@@ -85,14 +96,14 @@ export function Hero({
           </a>
 
           <a
-            href="#cantalar"
+            href={rightHref}
             className="group relative mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm transition-transform duration-300 hover:-translate-y-1"
           >
             <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-stone-100">
-              {productImg ? (
+              {rightImg ? (
                 <img
-                  src={assetUrl(productImg, previewOverrides)}
-                  alt={featuredProduct?.name || 'El örmesi çanta'}
+                  src={assetUrl(rightImg, previewOverrides)}
+                  alt={rightAlt}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               ) : (
@@ -101,11 +112,11 @@ export function Hero({
             </div>
             <div className="mt-2.5 flex items-center justify-between gap-2 px-1 pb-1">
               <span className="font-display truncate text-lg font-medium text-[#1C1B1A]">
-                {featuredProduct ? featuredProduct.name : 'Örme Çanta'}
+                {rightTitle}
               </span>
-              {featuredProduct && (
+              {rightSubtitle && (
                 <span className="shrink-0 text-xs font-medium text-[#8B5E3C]">
-                  {formatPrice(featuredProduct.price)}
+                  {rightSubtitle}
                 </span>
               )}
             </div>
