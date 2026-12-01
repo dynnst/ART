@@ -1,21 +1,16 @@
 import { useState } from 'react'
 import { ZoomIn } from 'lucide-react'
-import { artworks } from '../data/artworks'
-import type { Artwork, ArtworkCategory } from '../types'
+import { artworks, artworkCategories } from '../data/artworks'
+import type { Artwork } from '../types'
 
 interface GallerySectionProps {
   onSelectArtwork: (artwork: Artwork) => void
 }
 
-const categories: ('Tümü' | ArtworkCategory)[] = [
-  'Tümü',
-  'Portre',
-  'Natürmort & Doğa',
-  'Eskiz',
-]
+const categories: string[] = ['Tümü', ...artworkCategories]
 
 export function GallerySection({ onSelectArtwork }: GallerySectionProps) {
-  const [activeCategory, setActiveCategory] = useState<'Tümü' | ArtworkCategory>('Tümü')
+  const [activeCategory, setActiveCategory] = useState<string>('Tümü')
 
   const filtered =
     activeCategory === 'Tümü'

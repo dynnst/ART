@@ -1,9 +1,7 @@
-export type ArtworkCategory = 'Portre' | 'Natürmort & Doğa' | 'Eskiz'
-
 export interface Artwork {
   id: string
   title: string
-  category: ArtworkCategory
+  category: string
   year: string
   dimensions: string
   medium: string

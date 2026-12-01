@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ShoppingBag, MessageCircle, Eye } from 'lucide-react'
-import { products } from '../data/products'
+import { products, productCategories } from '../data/products'
 import { buildWhatsAppLink } from '../data/siteConfig'
 import type { BagProduct, StockStatus } from '../types'
 
@@ -9,6 +9,7 @@ interface ShopSectionProps {
 }
 
 const statusFilters: ('Tümü' | StockStatus)[] = ['Tümü', 'Stokta', 'Sipariş Üzerine']
+const categories: string[] = ['Tümü', ...productCategories]
 
 const statusBadgeStyle: Record<StockStatus, string> = {
   Stokta: 'bg-emerald-900/10 text-emerald-900 border-emerald-900/20',
@@ -22,9 +23,13 @@ export function formatPrice(price: number): string {
 
 export function ShopSection({ onSelectProduct }: ShopSectionProps) {
   const [filter, setFilter] = useState<'Tümü' | StockStatus>('Tümü')
+  const [activeCategory, setActiveCategory] = useState<string>('Tümü')
 
-  const filtered =
-    filter === 'Tümü' ? products : products.filter((item) => item.status === filter)
+  const filtered = products.filter((item) => {
+    const matchStatus = filter === 'Tümü' || item.status === filter
+    const matchCategory = activeCategory === 'Tümü' || item.category === activeCategory
+    return matchStatus && matchCategory
+  })
 
   return (
     <section
@@ -45,24 +50,45 @@ export function ShopSection({ onSelectProduct }: ShopSectionProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {statusFilters.map((st) => {
-              const isActive = filter === st
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setFilter(st)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all sm:text-sm ${
-                    isActive
-                      ? 'bg-[#1C1B1A] text-[#FAF8F5]'
-                      : 'border border-stone-300 bg-white text-stone-700 hover:border-stone-400'
-                  }`}
-                >
-                  {st}
-                </button>
-              )
-            })}
+          <div className="flex flex-col items-start gap-2 md:items-end">
+            <div className="flex flex-wrap gap-2">
+              {categories.map((cat) => {
+                const isActive = activeCategory === cat
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(cat)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                      isActive
+                        ? 'bg-[#8B5E3C] text-white'
+                        : 'border border-stone-300 bg-white text-stone-700 hover:border-stone-400'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {statusFilters.map((st) => {
+                const isActive = filter === st
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setFilter(st)}
+                    className={`rounded-full px-3.5 py-1 text-xs font-medium transition-all ${
+                      isActive
+                        ? 'bg-[#1C1B1A] text-[#FAF8F5]'
+                        : 'border border-stone-300 bg-white text-stone-600 hover:border-stone-400'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
 

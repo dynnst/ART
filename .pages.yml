@@ -1,0 +1,149 @@
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: artworks
+    label: Karakalem Çalışmaları & Kategoriler
+    type: file
+    path: src/data/artworks.json
+    fields:
+      - name: categories
+        label: Karakalem Kategorileri
+        type: string
+        list: true
+        description: Yeni kategori eklediğinizde sitedeki filtre butonları otomatik güncellenir.
+      - name: items
+        label: Çalışmalar
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Benzersiz ID (örn. art-4)
+            type: string
+            required: true
+          - name: title
+            label: Eser Adı
+            type: string
+            required: true
+          - name: category
+            label: Kategori
+            type: string
+            required: true
+          - name: year
+            label: Yıl
+            type: string
+          - name: dimensions
+            label: Boyut (örn. 35 × 50 cm)
+            type: string
+          - name: medium
+            label: Teknik / Malzeme
+            type: string
+          - name: paper
+            label: Kâğıt Türü
+            type: string
+          - name: image
+            label: Çalışma Görseli
+            type: image
+            required: true
+          - name: story
+            label: Hikâye / Açıklama
+            type: text
+          - name: availableForCommission
+            label: Benzer Özel Sipariş Alınıyor mu?
+            type: boolean
+
+  - name: products
+    label: El İşi Örme Çantalar & Kategoriler
+    type: file
+    path: src/data/products.json
+    fields:
+      - name: categories
+        label: Çanta Kategorileri
+        type: string
+        list: true
+      - name: items
+        label: Ürünler
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: Benzersiz ID (örn. bag-4)
+            type: string
+            required: true
+          - name: name
+            label: Ürün Adı
+            type: string
+            required: true
+          - name: category
+            label: Kategori
+            type: string
+            required: true
+          - name: price
+            label: Fiyat (TL)
+            type: number
+            required: true
+          - name: status
+            label: Stok Durumu
+            type: select
+            options:
+              values:
+                - Stokta
+                - Sipariş Üzerine
+                - Satıldı
+          - name: material
+            label: Malzeme
+            type: string
+          - name: dimensions
+            label: Ölçüler
+            type: string
+          - name: colorNote
+            label: Renk Notu
+            type: string
+          - name: care
+            label: Bakım Talimatı
+            type: string
+          - name: images
+            label: Ürün Fotoğrafları
+            type: image
+            list: true
+          - name: description
+            label: Ürün Açıklaması
+            type: text
+
+  - name: siteConfig
+    label: Site & İletişim Ayarları
+    type: file
+    path: src/data/siteConfig.json
+    fields:
+      - name: brandName
+        label: Marka / Atölye Adı
+        type: string
+      - name: tagline
+        label: Alt Başlık
+        type: string
+      - name: heroTitle
+        label: Ana Başlık
+        type: string
+      - name: heroDescription
+        label: Ana Açıklama
+        type: text
+      - name: aboutTitle
+        label: Hakkımda Başlığı
+        type: string
+      - name: aboutParagraphs
+        label: Hakkımda Paragrafları
+        type: text
+        list: true
+      - name: whatsappNumber
+        label: WhatsApp Numarası (905xxxxxxxxx)
+        type: string
+      - name: instagramHandle
+        label: Instagram Kullanıcı Adı (@ olmadan)
+        type: string
+      - name: email
+        label: E-posta Adresi
+        type: string
+      - name: location
+        label: Konum
+        type: string
