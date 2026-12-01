@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Mail, MapPin, MessageCircle, Send } from 'lucide-react'
 import { InstagramIcon } from './Icons'
-import { siteConfig, buildWhatsAppLink } from '../data/siteConfig'
+import { siteConfig, buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 
 export function AboutAndContact() {
   const [name, setName] = useState('')
@@ -21,7 +21,7 @@ export function AboutAndContact() {
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
               <img
-                src="/images/drawing-stilllife.jpg"
+                src={assetUrl('/images/drawing-stilllife.jpg')}
                 alt="Atölye çalışması"
                 className="aspect-[4/4] w-full rounded-xl object-cover"
               />

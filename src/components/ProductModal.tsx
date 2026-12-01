@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { X, MessageCircle, CheckCircle2 } from 'lucide-react'
 import { InstagramIcon } from './Icons'
 import type { BagProduct } from '../types'
-import { buildWhatsAppLink, siteConfig } from '../data/siteConfig'
+import { buildWhatsAppLink, siteConfig, assetUrl } from '../data/siteConfig'
 import { formatPrice } from './ShopSection'
 
 interface ProductModalProps {
@@ -50,7 +50,7 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
         <div className="flex flex-col bg-stone-100 p-4 md:col-span-6">
           <div className="aspect-square overflow-hidden rounded-xl bg-white">
             <img
-              src={product.images[activeImage] ?? product.images[0]}
+              src={assetUrl(product.images[activeImage] ?? product.images[0])}
               alt={product.name}
               className="h-full w-full object-cover"
             />
@@ -67,7 +67,7 @@ export function ProductModal({ product, onClose }: ProductModalProps) {
                     activeImage === idx ? 'border-[#8B5E3C]' : 'border-transparent opacity-70'
                   }`}
                 >
-                  <img src={img} alt="" className="h-full w-full object-cover" />
+                  <img src={assetUrl(img)} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

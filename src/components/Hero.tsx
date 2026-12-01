@@ -1,5 +1,5 @@
 import { ArrowDownRight, Palette, ShoppingBag } from 'lucide-react'
-import { siteConfig } from '../data/siteConfig'
+import { siteConfig, assetUrl } from '../data/siteConfig'
 
 export function Hero() {
   return (
@@ -45,7 +45,7 @@ export function Hero() {
           >
             <div className="aspect-[3/4] overflow-hidden rounded-xl bg-stone-100">
               <img
-                src="/images/drawing-portrait.jpg"
+                src={assetUrl('/images/drawing-portrait.jpg')}
                 alt="Karakalem portre çalışması"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
@@ -62,7 +62,7 @@ export function Hero() {
           >
             <div className="aspect-[3/4] overflow-hidden rounded-xl bg-stone-100">
               <img
-                src="/images/bag-raffia.jpg"
+                src={assetUrl('/images/bag-raffia.jpg')}
                 alt="El örmesi rafya çanta"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />

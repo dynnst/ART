@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ZoomIn } from 'lucide-react'
 import { artworks, artworkCategories } from '../data/artworks'
+import { assetUrl } from '../data/siteConfig'
 import type { Artwork } from '../types'
 
 interface GallerySectionProps {
@@ -62,7 +63,7 @@ export function GallerySection({ onSelectArtwork }: GallerySectionProps) {
           >
             <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
               <img
-                src={art.image}
+                src={assetUrl(art.image)}
                 alt={art.title}
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ShoppingBag, MessageCircle, Eye } from 'lucide-react'
 import { products, productCategories } from '../data/products'
-import { buildWhatsAppLink } from '../data/siteConfig'
+import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 import type { BagProduct, StockStatus } from '../types'
 
 interface ShopSectionProps {
@@ -103,7 +103,7 @@ export function ShopSection({ onSelectProduct }: ShopSectionProps) {
                 className="relative aspect-[4/4] cursor-pointer overflow-hidden bg-stone-100"
               >
                 <img
-                  src={product.images[0]}
+                  src={assetUrl(product.images[0])}
                   alt={product.name}
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
 import type { Artwork } from '../types'
-import { buildWhatsAppLink } from '../data/siteConfig'
+import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 
 interface LightboxModalProps {
   artwork: Artwork | null
@@ -66,7 +66,7 @@ export function LightboxModal({ artwork, artworks, onClose, onNavigate }: Lightb
         {/* Image viewport with zoom */}
         <div className="relative flex items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:min-h-[540px]">
           <img
-            src={artwork.image}
+            src={assetUrl(artwork.image)}
             alt={artwork.title}
             onClick={() => setZoomed((z) => !z)}
             className={`max-h-[68vh] cursor-zoom-in rounded-lg object-contain transition-transform duration-300 lg:max-h-[82vh] ${
