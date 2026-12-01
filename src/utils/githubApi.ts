@@ -80,6 +80,23 @@ export async function uploadImageToGitHub(token: string, file: File): Promise<st
   return `/images/${fileName}`
 }
 
+function base64ToUtf8(base64: string): string {
+  const binary = atob(base64.replace(/\n/g, ''))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return new TextDecoder().decode(bytes)
+}
+
+export async function fetchJsonFromGitHub<T>(token: string, repoPath: string): Promise<T> {
+  const data = (await githubFetch(
+    `${API_BASE}/contents/${repoPath}?ref=${BRANCH}`,
+    token
+  )) as { content: string }
+  return JSON.parse(base64ToUtf8(data.content)) as T
+}
+
 export async function commitJsonFile(
   token: string,
   repoPath: string,

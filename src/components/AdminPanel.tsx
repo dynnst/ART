@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -6,7 +6,9 @@ import {
   KeyRound,
   LogOut,
   Palette,
+  Pencil,
   Plus,
+  RefreshCw,
   Save,
   Settings,
   ShoppingBag,
@@ -21,6 +23,7 @@ import { assetUrl } from '../data/siteConfig'
 import type { Artwork, BagProduct, StockStatus } from '../types'
 import {
   commitJsonFile,
+  fetchJsonFromGitHub,
   uploadImageToGitHub,
   verifyGitHubToken,
 } from '../utils/githubApi'
@@ -43,6 +46,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [tokenInput, setTokenInput] = useState('')
   const [authError, setAuthError] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
+  const [syncing, setSyncing] = useState(false)
 
   const [activeTab, setActiveTab] = useState<AdminTab>('artworks')
 
@@ -66,7 +70,8 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [newArtCat, setNewArtCat] = useState('')
   const [newBagCat, setNewBagCat] = useState('')
 
-  // New Artwork form
+  // Artwork form (Add / Edit)
+  const [editingArtId, setEditingArtId] = useState<string | null>(null)
   const [artTitle, setArtTitle] = useState('')
   const [artCategory, setArtCategory] = useState(artworksJson.categories[0] || 'Portre')
   const [artYear, setArtYear] = useState(String(new Date().getFullYear()))
@@ -77,7 +82,8 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [artCommission, setArtCommission] = useState(true)
   const [artFile, setArtFile] = useState<File | null>(null)
 
-  // New Product form
+  // Product form (Add / Edit)
+  const [editingBagId, setEditingBagId] = useState<string | null>(null)
   const [bagName, setBagName] = useState('')
   const [bagCategory, setBagCategory] = useState(
     productsJson.categories[0] || 'Omuz Çantası'
@@ -95,6 +101,44 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
   const [publishing, setPublishing] = useState(false)
   const [publishStatus, setPublishStatus] = useState('')
   const [publishError, setPublishError] = useState('')
+
+  // Always load latest data directly from GitHub when authenticated
+  useEffect(() => {
+    if (!isAuthenticated || !token) return
+    let cancelled = false
+
+    const syncFromGitHub = async () => {
+      setSyncing(true)
+      try {
+        const [freshArt, freshProd, freshCfg] = await Promise.all([
+          fetchJsonFromGitHub<{ categories: string[]; items: Artwork[] }>(
+            token,
+            'src/data/artworks.json'
+          ),
+          fetchJsonFromGitHub<{ categories: string[]; items: BagProduct[] }>(
+            token,
+            'src/data/products.json'
+          ),
+          fetchJsonFromGitHub<typeof siteConfigJson>(token, 'src/data/siteConfig.json'),
+        ])
+        if (cancelled) return
+        setArtCategories(freshArt.categories)
+        setArtItems(freshArt.items)
+        setBagCategories(freshProd.categories)
+        setBagItems(freshProd.items)
+        setConfig(freshCfg)
+      } catch {
+        // Fallback to bundled JSON silently if offline
+      } finally {
+        if (!cancelled) setSyncing(false)
+      }
+    }
+
+    syncFromGitHub()
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated, token])
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
@@ -137,12 +181,67 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     setNewBagCat('')
   }
 
-  const handleAddArtwork = (e: FormEvent) => {
-    e.preventDefault()
-    if (!artTitle.trim() || !artFile) return
-    const id = `art-${Date.now()}`
-    const localPreview = URL.createObjectURL(artFile)
+  const resetArtForm = () => {
+    setEditingArtId(null)
+    setArtTitle('')
+    setArtCategory(artCategories[0] || 'Portre')
+    setArtYear(String(new Date().getFullYear()))
+    setArtDimensions('35 × 50 cm')
+    setArtMedium('Kömür ve grafit kalem')
+    setArtPaper('300 gr pamuklu resim kâğıdı')
+    setArtStory('')
+    setArtCommission(true)
+    setArtFile(null)
+  }
 
+  const startEditArtwork = (item: Artwork) => {
+    setEditingArtId(item.id)
+    setArtTitle(item.title)
+    setArtCategory(item.category)
+    setArtYear(item.year)
+    setArtDimensions(item.dimensions)
+    setArtMedium(item.medium)
+    setArtPaper(item.paper)
+    setArtStory(item.story)
+    setArtCommission(Boolean(item.availableForCommission))
+    setArtFile(null)
+  }
+
+  const handleSaveArtwork = (e: FormEvent) => {
+    e.preventDefault()
+    if (!artTitle.trim()) return
+    if (!editingArtId && !artFile) return
+
+    if (editingArtId) {
+      const localPreview = artFile ? URL.createObjectURL(artFile) : null
+      setArtItems(
+        artItems.map((a) =>
+          a.id === editingArtId
+            ? {
+                ...a,
+                title: artTitle.trim(),
+                category: artCategory,
+                year: artYear.trim() || '2026',
+                dimensions: artDimensions.trim(),
+                medium: artMedium.trim(),
+                paper: artPaper.trim(),
+                story: artStory.trim(),
+                availableForCommission: artCommission,
+                image: localPreview || a.image,
+              }
+            : a
+        )
+      )
+      if (artFile && localPreview) {
+        setPendingArtFiles((prev) => ({ ...prev, [editingArtId]: artFile }))
+        setPreviewUrls((prev) => ({ ...prev, [editingArtId]: localPreview }))
+      }
+      resetArtForm()
+      return
+    }
+
+    const id = `art-${Date.now()}`
+    const localPreview = URL.createObjectURL(artFile!)
     const newItem: Artwork = {
       id,
       title: artTitle.trim(),
@@ -157,20 +256,75 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     }
 
     setArtItems([newItem, ...artItems])
-    setPendingArtFiles((prev) => ({ ...prev, [id]: artFile }))
+    setPendingArtFiles((prev) => ({ ...prev, [id]: artFile! }))
     setPreviewUrls((prev) => ({ ...prev, [id]: localPreview }))
-
-    setArtTitle('')
-    setArtStory('')
-    setArtFile(null)
+    resetArtForm()
   }
 
-  const handleAddProduct = (e: FormEvent) => {
-    e.preventDefault()
-    if (!bagName.trim() || !bagFile) return
-    const id = `bag-${Date.now()}`
-    const localPreview = URL.createObjectURL(bagFile)
+  const resetBagForm = () => {
+    setEditingBagId(null)
+    setBagName('')
+    setBagCategory(bagCategories[0] || 'Omuz Çantası')
+    setBagPrice('1250')
+    setBagStatus('Stokta')
+    setBagMaterial('%100 Doğal pamuk / rafya ip')
+    setBagDimensions('30 × 28 × 10 cm')
+    setBagColor('Doğal Bej')
+    setBagCare('Elde nazikçe temizleyiniz.')
+    setBagDesc('')
+    setBagFile(null)
+  }
 
+  const startEditProduct = (item: BagProduct) => {
+    setEditingBagId(item.id)
+    setBagName(item.name)
+    setBagCategory(item.category)
+    setBagPrice(String(item.price))
+    setBagStatus(item.status)
+    setBagMaterial(item.material)
+    setBagDimensions(item.dimensions)
+    setBagColor(item.colorNote)
+    setBagCare(item.care)
+    setBagDesc(item.description)
+    setBagFile(null)
+  }
+
+  const handleSaveProduct = (e: FormEvent) => {
+    e.preventDefault()
+    if (!bagName.trim()) return
+    if (!editingBagId && !bagFile) return
+
+    if (editingBagId) {
+      const localPreview = bagFile ? URL.createObjectURL(bagFile) : null
+      setBagItems(
+        bagItems.map((b) =>
+          b.id === editingBagId
+            ? {
+                ...b,
+                name: bagName.trim(),
+                category: bagCategory,
+                price: Number(bagPrice) || 0,
+                status: bagStatus,
+                material: bagMaterial.trim(),
+                dimensions: bagDimensions.trim(),
+                colorNote: bagColor.trim(),
+                care: bagCare.trim(),
+                description: bagDesc.trim(),
+                images: localPreview ? [localPreview] : b.images,
+              }
+            : b
+        )
+      )
+      if (bagFile && localPreview) {
+        setPendingBagFiles((prev) => ({ ...prev, [editingBagId]: bagFile }))
+        setPreviewUrls((prev) => ({ ...prev, [editingBagId]: localPreview }))
+      }
+      resetBagForm()
+      return
+    }
+
+    const id = `bag-${Date.now()}`
+    const localPreview = URL.createObjectURL(bagFile!)
     const newBag: BagProduct = {
       id,
       name: bagName.trim(),
@@ -186,12 +340,9 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     }
 
     setBagItems([newBag, ...bagItems])
-    setPendingBagFiles((prev) => ({ ...prev, [id]: bagFile }))
+    setPendingBagFiles((prev) => ({ ...prev, [id]: bagFile! }))
     setPreviewUrls((prev) => ({ ...prev, [id]: localPreview }))
-
-    setBagName('')
-    setBagDesc('')
-    setBagFile(null)
+    resetBagForm()
   }
 
   const handlePublishAll = async () => {
@@ -200,7 +351,6 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
     setPublishStatus('Görseller yükleniyor...')
 
     try {
-      // 1. Upload pending artwork images
       const finalArtItems: Artwork[] = []
       for (const item of artItems) {
         const pendingFile = pendingArtFiles[item.id]
@@ -213,7 +363,6 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
         }
       }
 
-      // 2. Upload pending bag images
       const finalBagItems: BagProduct[] = []
       for (const item of bagItems) {
         const pendingFile = pendingBagFiles[item.id]
@@ -226,7 +375,6 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
         }
       }
 
-      // 3. Commit JSON files
       setPublishStatus('Karakalem verileri kaydediliyor...')
       await commitJsonFile(
         token,
@@ -287,6 +435,12 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
             <h1 className="font-display text-xl font-semibold sm:text-2xl">
               Atölye Yönetim Paneli
             </h1>
+            {syncing && (
+              <span className="inline-flex items-center gap-1 text-xs text-stone-500">
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                Senkronize ediliyor...
+              </span>
+            )}
           </div>
 
           {isAuthenticated && (
@@ -388,7 +542,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium sm:text-sm ${
                   activeTab === 'artworks'
                     ? 'bg-[#1C1B1A] text-white'
-                    : 'bg-white text-stone-700 border border-stone-200'
+                    : 'border border-stone-200 bg-white text-stone-700'
                 }`}
               >
                 <Palette className="h-4 w-4" />
@@ -400,7 +554,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium sm:text-sm ${
                   activeTab === 'products'
                     ? 'bg-[#1C1B1A] text-white'
-                    : 'bg-white text-stone-700 border border-stone-200'
+                    : 'border border-stone-200 bg-white text-stone-700'
                 }`}
               >
                 <ShoppingBag className="h-4 w-4" />
@@ -412,7 +566,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium sm:text-sm ${
                   activeTab === 'settings'
                     ? 'bg-[#1C1B1A] text-white'
-                    : 'bg-white text-stone-700 border border-stone-200'
+                    : 'border border-stone-200 bg-white text-stone-700'
                 }`}
               >
                 <Settings className="h-4 w-4" />
@@ -424,7 +578,6 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
             {activeTab === 'artworks' && (
               <div className="grid gap-8 lg:grid-cols-12">
                 <div className="space-y-6 lg:col-span-5">
-                  {/* Categories */}
                   <div className="rounded-2xl border border-stone-200 bg-white p-5">
                     <h3 className="font-display text-xl font-semibold">
                       Karakalem Kategorileri
@@ -466,14 +619,24 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                     </div>
                   </div>
 
-                  {/* Add Artwork Form */}
                   <form
-                    onSubmit={handleAddArtwork}
+                    onSubmit={handleSaveArtwork}
                     className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5"
                   >
-                    <h3 className="font-display text-xl font-semibold">
-                      Yeni Karakalem Çalışması Ekle
-                    </h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display text-xl font-semibold">
+                        {editingArtId ? 'Çalışmayı Düzenle' : 'Yeni Karakalem Çalışması Ekle'}
+                      </h3>
+                      {editingArtId && (
+                        <button
+                          type="button"
+                          onClick={resetArtForm}
+                          className="text-xs font-medium text-stone-500 hover:text-stone-800"
+                        >
+                          Vazgeç
+                        </button>
+                      )}
+                    </div>
                     <input
                       type="text"
                       required
@@ -540,11 +703,15 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                     </label>
                     <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-[#FAF8F5] px-4 py-3 text-xs font-medium text-stone-700 hover:border-[#8B5E3C]">
                       <Upload className="h-4 w-4 text-[#8B5E3C]" />
-                      {artFile ? artFile.name : 'Çizim Fotoğrafı Seç *'}
+                      {artFile
+                        ? artFile.name
+                        : editingArtId
+                          ? 'Yeni Fotoğraf Seç (İsteğe Bağlı)'
+                          : 'Çizim Fotoğrafı Seç *'}
                       <input
                         type="file"
                         accept="image/*"
-                        required
+                        required={!editingArtId}
                         className="hidden"
                         onChange={(e) => setArtFile(e.target.files?.[0] || null)}
                       />
@@ -553,7 +720,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                       type="submit"
                       className="w-full rounded-full bg-[#1C1B1A] py-2.5 text-sm font-medium text-white hover:bg-[#8B5E3C]"
                     >
-                      Listeye Ekle
+                      {editingArtId ? 'Değişikliği Güncelle' : 'Listeye Ekle'}
                     </button>
                   </form>
                 </div>
@@ -566,12 +733,14 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                   {artItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center gap-4 rounded-2xl border border-stone-200 bg-white p-3"
+                      className={`flex items-center gap-4 rounded-2xl border bg-white p-3 ${
+                        editingArtId === item.id ? 'border-[#8B5E3C]' : 'border-stone-200'
+                      }`}
                     >
                       <img
                         src={previewUrls[item.id] || assetUrl(item.image)}
                         alt={item.title}
-                        className="h-20 w-16 shrink-0 rounded-lg object-cover bg-stone-100"
+                        className="h-20 w-16 shrink-0 rounded-lg bg-stone-100 object-cover"
                       />
                       <div className="min-w-0 flex-1">
                         <span className="text-[11px] font-medium uppercase text-[#8B5E3C]">
@@ -584,16 +753,27 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                           {item.dimensions} — {item.medium}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setArtItems(artItems.filter((a) => a.id !== item.id))
-                        }
-                        title="Sil"
-                        className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditArtwork(item)}
+                          title="Düzenle"
+                          className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-[#1C1B1A]"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingArtId === item.id) resetArtForm()
+                            setArtItems(artItems.filter((a) => a.id !== item.id))
+                          }}
+                          title="Sil"
+                          className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -646,12 +826,23 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                   </div>
 
                   <form
-                    onSubmit={handleAddProduct}
+                    onSubmit={handleSaveProduct}
                     className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5"
                   >
-                    <h3 className="font-display text-xl font-semibold">
-                      Yeni Örme Çanta Ekle
-                    </h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display text-xl font-semibold">
+                        {editingBagId ? 'Ürünü Düzenle' : 'Yeni Örme Çanta Ekle'}
+                      </h3>
+                      {editingBagId && (
+                        <button
+                          type="button"
+                          onClick={resetBagForm}
+                          className="text-xs font-medium text-stone-500 hover:text-stone-800"
+                        >
+                          Vazgeç
+                        </button>
+                      )}
+                    </div>
                     <input
                       type="text"
                       required
@@ -729,11 +920,15 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                     />
                     <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 bg-[#FAF8F5] px-4 py-3 text-xs font-medium text-stone-700 hover:border-[#8B5E3C]">
                       <Upload className="h-4 w-4 text-[#8B5E3C]" />
-                      {bagFile ? bagFile.name : 'Çanta Fotoğrafı Seç *'}
+                      {bagFile
+                        ? bagFile.name
+                        : editingBagId
+                          ? 'Yeni Fotoğraf Seç (İsteğe Bağlı)'
+                          : 'Çanta Fotoğrafı Seç *'}
                       <input
                         type="file"
                         accept="image/*"
-                        required
+                        required={!editingBagId}
                         className="hidden"
                         onChange={(e) => setBagFile(e.target.files?.[0] || null)}
                       />
@@ -742,7 +937,7 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                       type="submit"
                       className="w-full rounded-full bg-[#1C1B1A] py-2.5 text-sm font-medium text-white hover:bg-[#8B5E3C]"
                     >
-                      Ürünü Listeye Ekle
+                      {editingBagId ? 'Ürünü Güncelle' : 'Ürünü Listeye Ekle'}
                     </button>
                   </form>
                 </div>
@@ -755,12 +950,14 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                   {bagItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center gap-4 rounded-2xl border border-stone-200 bg-white p-3"
+                      className={`flex flex-wrap items-center gap-4 rounded-2xl border bg-white p-3 ${
+                        editingBagId === item.id ? 'border-[#8B5E3C]' : 'border-stone-200'
+                      }`}
                     >
                       <img
                         src={previewUrls[item.id] || assetUrl(item.images[0])}
                         alt={item.name}
-                        className="h-20 w-20 shrink-0 rounded-lg object-cover bg-stone-100"
+                        className="h-20 w-20 shrink-0 rounded-lg bg-stone-100 object-cover"
                       />
                       <div className="min-w-0 flex-1">
                         <span className="text-[11px] font-medium uppercase text-[#8B5E3C]">
@@ -804,16 +1001,27 @@ export function AdminPanel({ onClose }: AdminPanelProps) {
                           </select>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setBagItems(bagItems.filter((b) => b.id !== item.id))
-                        }
-                        title="Sil"
-                        className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditProduct(item)}
+                          title="Düzenle"
+                          className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-[#1C1B1A]"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingBagId === item.id) resetBagForm()
+                            setBagItems(bagItems.filter((b) => b.id !== item.id))
+                          }}
+                          title="Sil"
+                          className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
