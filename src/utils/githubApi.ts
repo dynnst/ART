@@ -26,6 +26,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 async function githubFetch(url: string, token: string, options: RequestInit = {}) {
   const res = await fetch(url, {
     ...options,
+    cache: 'no-store',
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${token}`,
@@ -37,7 +38,9 @@ async function githubFetch(url: string, token: string, options: RequestInit = {}
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}))
     const message = (errBody as { message?: string }).message || `HTTP ${res.status}`
-    throw new Error(message)
+    const error = new Error(message) as Error & { status?: number }
+    error.status = res.status
+    throw error
   }
 
   return res.json()
@@ -83,21 +86,34 @@ export async function commitJsonFile(
   data: unknown,
   commitMessage: string
 ): Promise<void> {
-  const existing = (await githubFetch(
-    `${API_BASE}/contents/${repoPath}?ref=${BRANCH}`,
-    token
-  )) as { sha: string }
-
   const jsonText = JSON.stringify(data, null, 2) + '\n'
   const base64Content = utf8ToBase64(jsonText)
 
-  await githubFetch(`${API_BASE}/contents/${repoPath}`, token, {
-    method: 'PUT',
-    body: JSON.stringify({
-      message: commitMessage,
-      content: base64Content,
-      sha: existing.sha,
-      branch: BRANCH,
-    }),
-  })
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const existing = (await githubFetch(
+      `${API_BASE}/contents/${repoPath}?ref=${BRANCH}`,
+      token
+    )) as { sha: string }
+
+    try {
+      await githubFetch(`${API_BASE}/contents/${repoPath}`, token, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message: commitMessage,
+          content: base64Content,
+          sha: existing.sha,
+          branch: BRANCH,
+        }),
+      })
+      return
+    } catch (err) {
+      const status = (err as { status?: number }).status
+      const isConflict = status === 409 || status === 422
+      if (isConflict && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 400))
+        continue
+      }
+      throw err
+    }
+  }
 }
