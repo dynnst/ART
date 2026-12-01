@@ -1,5 +1,10 @@
 {
-  "categories": ["Portre", "Natürmort & Doğa", "Eskiz"],
+  "categories": [
+    "Portre",
+    "Natürmort & Doğa",
+    "Eskiz",
+    "İğne Oyası"
+  ],
   "items": [
     {
       "id": "art-1",
