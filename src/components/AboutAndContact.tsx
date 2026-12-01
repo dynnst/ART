@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Mail, MapPin, MessageCircle, Send } from 'lucide-react'
+import { Mail, MapPin, MessageCircle, Send, Phone } from 'lucide-react'
 import { InstagramIcon } from './Icons'
 import { siteConfig, buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 
@@ -80,6 +80,13 @@ export function AboutAndContact() {
                 <MapPin className="h-4 w-4 text-[#C89B7B]" />
                 <span>{siteConfig.location}</span>
               </div>
+              <a
+                href={`tel:+${siteConfig.whatsappNumber}`}
+                className="flex items-center gap-3 hover:text-white"
+              >
+                <Phone className="h-4 w-4 text-[#C89B7B]" />
+                <span>{siteConfig.phoneDisplay}</span>
+              </a>
               <a
                 href={`mailto:${siteConfig.email}`}
                 className="flex items-center gap-3 hover:text-white"
