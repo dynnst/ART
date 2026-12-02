@@ -140,7 +140,7 @@ export function AboutAndContact({
                     <img
                       src={assetUrl(featured.image, previewOverrides)}
                       alt={featured.title}
-                      className="aspect-[4/4] w-full rounded-xl object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="aspect-[4/4] w-full rounded-xl bg-[#F5F2EC] object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </button>
                 </div>

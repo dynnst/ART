@@ -70,12 +70,12 @@ export function Hero({
             href="#karakalem"
             className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm transition-transform duration-300 hover:-translate-y-1"
           >
-            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-stone-100">
+            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-[#F5F2EC]">
               {featuredArtwork?.image ? (
                 <img
                   src={assetUrl(featuredArtwork.image, previewOverrides)}
                   alt={featuredArtwork.title}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : (
                 <Palette className="h-8 w-8 text-stone-300" />
@@ -99,12 +99,12 @@ export function Hero({
             href={rightHref}
             className="group relative mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-sm transition-transform duration-300 hover:-translate-y-1"
           >
-            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-stone-100">
+            <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-[#F5F2EC]">
               {rightImg ? (
                 <img
                   src={assetUrl(rightImg, previewOverrides)}
                   alt={rightAlt}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : (
                 <ShoppingBag className="h-8 w-8 text-stone-300" />

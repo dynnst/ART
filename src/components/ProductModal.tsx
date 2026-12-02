@@ -63,12 +63,12 @@ export function ProductModal({
 
         {/* Product image */}
         <div className="flex shrink-0 flex-col bg-stone-100 p-4 md:col-span-6 md:max-h-[92vh]">
-          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white">
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#F5F2EC]">
             {currentImg ? (
               <img
                 src={assetUrl(currentImg, previewOverrides)}
                 alt={product.name}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain p-2"
               />
             ) : (
               <ShoppingBag className="h-10 w-10 text-stone-300" />

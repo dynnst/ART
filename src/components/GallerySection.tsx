@@ -92,14 +92,14 @@ export function GallerySection({
                 <button
                   type="button"
                   onClick={() => onSelectArtwork(art)}
-                  className="block w-full flex-1 cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
+                  className="flex w-full flex-1 cursor-pointer flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
                 >
-                  <div className="relative aspect-[4/5] overflow-hidden bg-stone-100">
+                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F5F2EC]">
                     <img
                       src={assetUrl(coverImage, previewOverrides)}
                       alt={art.title}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                     {artImages.length > 1 && (
                       <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
@@ -118,7 +118,7 @@ export function GallerySection({
                     </div>
                   </div>
 
-                  <div className="p-4">
+                  <div className="flex flex-1 flex-col p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-medium uppercase tracking-wider text-[#8B5E3C]">
                         {art.category}
@@ -126,7 +126,7 @@ export function GallerySection({
                       <span className="text-xs text-stone-400">{art.year}</span>
                     </div>
                     <div className="mt-1 flex items-start justify-between gap-2">
-                      <h3 className="font-display text-xl font-semibold text-[#1C1B1A]">
+                      <h3 className="font-display line-clamp-2 text-xl font-semibold text-[#1C1B1A]">
                         {art.title}
                       </h3>
                       {hasPrice && (
@@ -141,38 +141,38 @@ export function GallerySection({
                   </div>
                 </button>
 
-                {hasPrice && (
-                  <div className="flex items-center gap-2 border-t border-stone-100 px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => onSelectArtwork(art)}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 transition-colors hover:border-[#1C1B1A] hover:text-[#1C1B1A]"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Detaylar
-                    </button>
-                    <a
-                      href={buildWhatsAppLink(
-                        `Merhaba, "${art.title}" (${formatPrice(art.price!)}) çalışmasını satın almak istiyorum.`,
-                        config.whatsappNumber
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() =>
-                        trackEvent('whatsapp_click', {
-                          source: 'gallery_card',
-                          item_name: art.title,
-                          item_category: art.category,
-                          price: art.price,
-                        })
-                      }
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1C1B1A] px-3 py-2 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      Satın Al
-                    </a>
-                  </div>
-                )}
+                <div className="flex items-center gap-2 border-t border-stone-100 px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelectArtwork(art)}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-stone-300 px-3 py-2 text-xs font-medium text-stone-700 transition-colors hover:border-[#1C1B1A] hover:text-[#1C1B1A]"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Detaylar
+                  </button>
+                  <a
+                    href={buildWhatsAppLink(
+                      hasPrice
+                        ? `Merhaba, "${art.title}" (${formatPrice(art.price!)}) çalışmasını satın almak istiyorum.`
+                        : `Merhaba, "${art.title}" çalışması hakkında bilgi almak istiyorum.`,
+                      config.whatsappNumber
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() =>
+                      trackEvent('whatsapp_click', {
+                        source: 'gallery_card',
+                        item_name: art.title,
+                        item_category: art.category,
+                        price: art.price,
+                      })
+                    }
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1C1B1A] px-3 py-2 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {hasPrice ? 'Satın Al' : 'Bilgi Al'}
+                  </a>
+                </div>
               </article>
             )
           })}

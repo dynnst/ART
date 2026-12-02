@@ -125,14 +125,14 @@ export function ShopSection({
                   <button
                     type="button"
                     onClick={() => onSelectProduct(product)}
-                    className="relative aspect-[4/4] w-full cursor-pointer overflow-hidden bg-stone-100 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
+                    className="relative aspect-[4/4] w-full cursor-pointer overflow-hidden bg-[#F5F2EC] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C]"
                   >
                     {coverImg ? (
                       <img
                         src={assetUrl(coverImg, previewOverrides)}
                         alt={product.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center">
