@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
+  BarChart3,
   CheckCircle2,
   ExternalLink,
   KeyRound,
@@ -10,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   Settings,
   ShoppingBag,
   Trash2,
@@ -615,6 +617,16 @@ export function AdminPanel({
 
           {isAuthenticated && (
             <div className="flex items-center gap-2">
+              <a
+                href="https://analytics.google.com/analytics/web/#/a418210394p566874081/realtime/overview"
+                target="_blank"
+                rel="noreferrer"
+                title="Ziyaretçi ve Tıklama İstatistikleri (Google Analytics)"
+                className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 transition-colors hover:border-[#8B5E3C] hover:text-[#8B5E3C] sm:text-sm"
+              >
+                <BarChart3 className="h-4 w-4" />
+                <span className="hidden sm:inline">İstatistikler</span>
+              </a>
               <button
                 type="button"
                 disabled={publishing}
@@ -1635,6 +1647,37 @@ export function AdminPanel({
                     <Save className="h-4 w-4" />
                     {publishing ? 'Yayınlanıyor...' : 'Ayarları Kaydet ve Yayınla'}
                   </button>
+                </div>
+
+                <div className="rounded-xl border border-stone-200 bg-[#FAF8F5] p-4">
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-[#8B5E3C]">
+                    İstatistik &amp; Google Arama Araçları
+                  </span>
+                  <p className="mt-1 text-xs text-stone-600">
+                    Canlı ziyaretçi sayılarını, ürün/WhatsApp tıklamalarını ve Google arama görünürlüğünü buradan takip edebilirsiniz.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2.5">
+                    <a
+                      href="https://analytics.google.com/analytics/web/#/a418210394p566874081/realtime/overview"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-700 transition-colors hover:border-[#8B5E3C] hover:text-[#8B5E3C]"
+                    >
+                      <BarChart3 className="h-3.5 w-3.5" />
+                      Google Analytics (İstatistikler)
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <a
+                      href="https://search.google.com/search-console"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-medium text-stone-700 transition-colors hover:border-[#8B5E3C] hover:text-[#8B5E3C]"
+                    >
+                      <Search className="h-3.5 w-3.5" />
+                      Google Search Console
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
                 </div>
               </div>
             )}
