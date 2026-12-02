@@ -224,7 +224,7 @@ Mevcut kategoriler: ${categories.join(', ')}.
 "category" alanında mümkünse bu listedeki en uygun kategoriyi birebir seç.`
 
   const { GoogleGenAI } = await import('@google/genai')
-  const client = new GoogleGenAI({ apiKey: cleanKey })
+  const client = new GoogleGenAI({ apiKey: cleanKey, apiVersion: 'v1beta' })
 
   const candidateModels = [
     'gemini-4-hydrogen',
@@ -236,6 +236,7 @@ Mevcut kategoriler: ${categories.join(', ')}.
   for (const model of candidateModels) {
     try {
       const interaction = await client.interactions.create({
+        api_version: 'v1beta',
         model,
         store: false,
         input: [
