@@ -39,7 +39,10 @@ import {
   type BatchCommitEntry,
 } from '../utils/githubApi'
 import { processImageForWeb } from '../utils/imageProcessor'
-import { generateCatalogDetailsFromImage } from '../utils/aiAssist'
+import {
+  AiApiKeyError,
+  generateCatalogDetailsFromImage,
+} from '../utils/aiAssist'
 import { MultiImageUploader, type ImageDraft } from './MultiImageUploader'
 
 interface AdminPanelProps {
@@ -191,8 +194,8 @@ export function AdminPanel({
   const [bagImageProcessing, setBagImageProcessing] = useState(false)
 
   // Feedback & AI assistant state
-  const [geminiKey, setGeminiKey] = useState<string>(
-    () => localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || ''
+  const [geminiKey, setGeminiKey] = useState<string>(() =>
+    (localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || '').trim()
   )
   const [geminiKeyInput, setGeminiKeyInput] = useState('')
   const [showGeminiSetup, setShowGeminiSetup] = useState(false)
@@ -259,6 +262,9 @@ export function AdminPanel({
         if (suggestion.story) setBagDesc(suggestion.story)
       }
     } catch (err) {
+      if (err instanceof AiApiKeyError) {
+        setShowGeminiSetup(true)
+      }
       setFormError(
         err instanceof Error
           ? `Yapay Zekâ Hatası: ${err.message}`
@@ -270,7 +276,7 @@ export function AdminPanel({
   }
 
   const renderAiControls = (mode: 'artwork' | 'product', disabled: boolean) => (
-    <>
+    <div className="space-y-1.5">
       <button
         type="button"
         disabled={aiGenerating || disabled}
@@ -282,6 +288,17 @@ export function AdminPanel({
           ? 'Yapay Zekâ Açıklama Hazırlıyor...'
           : 'Yapay Zekâ ile Fotoğraftan Doldur'}
       </button>
+      {geminiKey && !showGeminiSetup && (
+        <div className="text-right">
+          <button
+            type="button"
+            onClick={() => setShowGeminiSetup(true)}
+            className="text-[11px] text-stone-400 underline hover:text-stone-600"
+          >
+            API anahtarını değiştir
+          </button>
+        </div>
+      )}
 
       {showGeminiSetup && (
         <div className="space-y-2 rounded-xl border border-stone-200 bg-[#FAF8F5] p-3 text-xs">
@@ -315,7 +332,7 @@ export function AdminPanel({
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 
   // Always load latest data directly from GitHub when authenticated
