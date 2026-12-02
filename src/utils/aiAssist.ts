@@ -112,6 +112,19 @@ function toFriendlyTurkishError(parsed: ParsedGeminiError): Error {
     )
   }
 
+  if (
+    parsed.statusCode === 503 ||
+    parsed.statusCode === 502 ||
+    parsed.statusCode === 504 ||
+    parsed.apiStatus === 'UNAVAILABLE' ||
+    msgLower.includes('high demand') ||
+    msgLower.includes('overloaded')
+  ) {
+    return new Error(
+      `Gemini sunucularında şu an geçici yoğunluk var. Lütfen birkaç saniye sonra tekrar deneyin. (${parsed.message})`
+    )
+  }
+
   if (parsed.statusCode === 403 || parsed.apiStatus === 'PERMISSION_DENIED') {
     return new AiApiKeyError(
       `Gemini API anahtarında yetki veya alan adı kısıtlaması var: ${parsed.message}`
@@ -228,8 +241,9 @@ Mevcut kategoriler: ${categories.join(', ')}.
 
   const candidateModels = [
     'gemini-4-hydrogen',
-    'gemini-3.5-flash-lite',
     'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-4-neon',
   ]
 
   let lastParsedError: ParsedGeminiError | undefined
@@ -268,7 +282,19 @@ Mevcut kategoriler: ${categories.join(', ')}.
           lowerMsg.includes('not supported')) &&
         parsed.reason !== 'API_KEY_INVALID'
 
-      if (!isModelIssue) {
+      const isTransientCapacityIssue =
+        parsed.statusCode === 503 ||
+        parsed.statusCode === 502 ||
+        parsed.statusCode === 504 ||
+        parsed.statusCode === 500 ||
+        parsed.statusCode === 429 ||
+        parsed.apiStatus === 'UNAVAILABLE' ||
+        parsed.apiStatus === 'RESOURCE_EXHAUSTED' ||
+        lowerMsg.includes('high demand') ||
+        lowerMsg.includes('overloaded') ||
+        lowerMsg.includes('try again')
+
+      if (!isModelIssue && !isTransientCapacityIssue) {
         throw toFriendlyTurkishError(parsed)
       }
     }
