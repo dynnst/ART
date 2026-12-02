@@ -8,6 +8,8 @@ import { Footer } from './components/Footer'
 import { LightboxModal } from './components/LightboxModal'
 import { ProductModal } from './components/ProductModal'
 import { AdminPanel } from './components/AdminPanel'
+import { CommissionAndPreviewSection } from './components/CommissionAndPreviewSection'
+import { FloatingWhatsApp } from './components/FloatingWhatsApp'
 import {
   artworks as initialArtworks,
   artworkCategories as initialArtworkCategories,
@@ -116,15 +118,18 @@ export function App() {
       ? artworks.find((a) => a.id !== featuredArtwork?.id)
       : undefined
 
+  const hasShopProducts = products.length > 0
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B1A]">
-      <Navbar config={config} />
+      <Navbar config={config} hasShopProducts={hasShopProducts} />
       <main>
         <Hero
           config={config}
           featuredArtwork={featuredArtwork}
           secondaryArtwork={secondaryArtwork}
           featuredProduct={products[0]}
+          hasShopProducts={hasShopProducts}
           previewOverrides={previewOverrides}
         />
         <GallerySection
@@ -141,6 +146,7 @@ export function App() {
           previewOverrides={previewOverrides}
           onSelectProduct={handleSelectProduct}
         />
+        <CommissionAndPreviewSection config={config} />
         <AboutAndContact
           config={config}
           artworks={artworks}
@@ -151,6 +157,10 @@ export function App() {
         />
       </main>
       <Footer config={config} onOpenAdmin={openAdmin} />
+      <FloatingWhatsApp
+        config={config}
+        hidden={Boolean(selectedArtwork || selectedProduct)}
+      />
 
       <LightboxModal
         artwork={selectedArtwork}

@@ -42,6 +42,10 @@ export function ShopSection({
     }
   }, [activeCategory, rawCategories])
 
+  if (products.length === 0) {
+    return null
+  }
+
   const filtered = products.filter((item) => {
     const matchStatus = filter === 'Tümü' || item.status === filter
     const matchCategory = activeCategory === 'Tümü' || item.category === activeCategory

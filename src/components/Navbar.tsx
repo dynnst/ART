@@ -7,14 +7,16 @@ import type { SiteConfig } from '../types'
 
 interface NavbarProps {
   config: SiteConfig
+  hasShopProducts?: boolean
 }
 
-export function Navbar({ config }: NavbarProps) {
+export function Navbar({ config, hasShopProducts = true }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const navLinks = [
-    { href: '#karakalem', label: 'Karakalem' },
-    { href: '#cantalar', label: 'Örme Çantalar' },
+    { href: '#karakalem', label: 'Eserler & El İşleri' },
+    ...(hasShopProducts ? [{ href: '#cantalar', label: 'Mağaza' }] : []),
+    { href: '#onizleme', label: 'Ön İzleme' },
     ...(config.showAbout !== false ? [{ href: '#hakkimda', label: 'Hikâye & Süreç' }] : []),
     { href: '#iletisim', label: 'İletişim' },
   ]

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Eye, Images, MessageCircle, ZoomIn } from 'lucide-react'
+import { Eye, Images, MessageCircle, Search, ZoomIn } from 'lucide-react'
 import { assetUrl, buildWhatsAppLink } from '../data/siteConfig'
 import { trackEvent } from '../utils/analytics'
 import { formatPrice } from './ShopSection'
@@ -21,6 +21,7 @@ export function GallerySection({
   onSelectArtwork,
 }: GallerySectionProps) {
   const [activeCategory, setActiveCategory] = useState<string>('Tümü')
+  const [searchQuery, setSearchQuery] = useState('')
 
   const categories = ['Tümü', ...rawCategories]
 
@@ -30,47 +31,67 @@ export function GallerySection({
     }
   }, [activeCategory, rawCategories])
 
-  const filtered =
-    activeCategory === 'Tümü'
-      ? artworks
-      : artworks.filter((item) => item.category === activeCategory)
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase('tr-TR')
+  const filtered = artworks.filter((item) => {
+    const matchesCat = activeCategory === 'Tümü' || item.category === activeCategory
+    if (!matchesCat) return false
+    if (!normalizedQuery) return true
+    const haystack = [item.title, item.category, item.medium, item.paper, item.story]
+      .join(' ')
+      .toLocaleLowerCase('tr-TR')
+    return haystack.includes(normalizedQuery)
+  })
 
   return (
     <section id="karakalem" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div>
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
-            01 / Dijital Sergi
+            01 / Dijital Sergi &amp; Atölye
           </span>
           <h2 className="font-display mt-2 text-3xl font-semibold tracking-tight text-[#1C1B1A] sm:text-4xl">
             Karakalem &amp; El Sanatları
           </h2>
           <p className="mt-2 max-w-xl text-sm text-stone-600 sm:text-base">
-            Detayları ve kâğıt dokusunu yakından incelemek için herhangi bir çalışmaya tıklayabilirsiniz.
+            Her esere tıklayarak dokuyu %400’e kadar yakınlaştırabilir, ölçülere ve sipariş seçeneklerine ulaşabilirsiniz.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setActiveCategory(cat)
-                  trackEvent('filter_category', { section: 'gallery', category: cat })
-                }}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all sm:text-sm ${
-                  isActive
-                    ? 'bg-[#1C1B1A] text-[#FAF8F5]'
-                    : 'border border-stone-300 bg-white text-stone-700 hover:border-stone-400'
-                }`}
-              >
-                {cat}
-              </button>
-            )
-          })}
+        <div className="flex flex-col items-start gap-3 lg:items-end">
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Eser, teknik veya kategori ara..."
+              className="w-full rounded-full border border-stone-300 bg-white py-2 pl-9 pr-4 text-xs text-stone-800 placeholder:text-stone-400 focus:border-[#8B5E3C] focus:outline-none sm:text-sm"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {categories.map((cat) => {
+              const isActive = activeCategory === cat
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(cat)
+                    trackEvent('filter_category', { section: 'gallery', category: cat })
+                  }}
+                  className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all sm:text-sm ${
+                    isActive
+                      ? 'bg-[#1C1B1A] text-[#FAF8F5]'
+                      : 'border border-stone-300 bg-white text-stone-700 hover:border-stone-400'
+                  }`}
+                >
+                  {cat}
+                </button>
+              )
+            })}
+            <span className="ml-1 text-xs text-stone-500">({filtered.length})</span>
+          </div>
         </div>
       </div>
 
@@ -101,6 +122,11 @@ export function GallerySection({
                       loading="lazy"
                       className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03]"
                     />
+                    {art.availableForCommission && (
+                      <span className="absolute left-3 top-3 rounded-full border border-stone-200/90 bg-white/90 px-2.5 py-0.5 text-[10px] font-medium text-stone-700 backdrop-blur-sm">
+                        Özel Sipariş
+                      </span>
+                    )}
                     {artImages.length > 1 && (
                       <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
                         <Images className="h-3 w-3" />

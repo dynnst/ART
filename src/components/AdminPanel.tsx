@@ -14,6 +14,7 @@ import {
   Search,
   Settings,
   ShoppingBag,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -38,6 +39,7 @@ import {
   type BatchCommitEntry,
 } from '../utils/githubApi'
 import { processImageForWeb } from '../utils/imageProcessor'
+import { generateCatalogDetailsFromImage } from '../utils/aiAssist'
 import { MultiImageUploader, type ImageDraft } from './MultiImageUploader'
 
 interface AdminPanelProps {
@@ -50,6 +52,7 @@ type AdminTab = 'artworks' | 'products' | 'settings'
 
 const TOKEN_STORAGE_KEY = 'art_admin_github_token'
 const TAB_STORAGE_KEY = 'art_admin_active_tab'
+const GEMINI_KEY_STORAGE_KEY = 'art_admin_gemini_key'
 
 function collectImagePaths(
   artList: Artwork[],
@@ -187,11 +190,133 @@ export function AdminPanel({
   const [bagImages, setBagImages] = useState<ImageDraft[]>([])
   const [bagImageProcessing, setBagImageProcessing] = useState(false)
 
-  // Feedback state
+  // Feedback & AI assistant state
+  const [geminiKey, setGeminiKey] = useState<string>(
+    () => localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || ''
+  )
+  const [geminiKeyInput, setGeminiKeyInput] = useState('')
+  const [showGeminiSetup, setShowGeminiSetup] = useState(false)
+  const [aiGenerating, setAiGenerating] = useState(false)
   const [formError, setFormError] = useState('')
   const [publishing, setPublishing] = useState(false)
   const [publishStatus, setPublishStatus] = useState('')
   const [publishError, setPublishError] = useState('')
+
+  const saveGeminiKey = (raw: string) => {
+    const trimmed = raw.trim()
+    if (!trimmed) {
+      localStorage.removeItem(GEMINI_KEY_STORAGE_KEY)
+      setGeminiKey('')
+      return
+    }
+    localStorage.setItem(GEMINI_KEY_STORAGE_KEY, trimmed)
+    setGeminiKey(trimmed)
+    setGeminiKeyInput('')
+    setShowGeminiSetup(false)
+  }
+
+  const handleAiFill = async (mode: 'artwork' | 'product') => {
+    const targetImages = mode === 'artwork' ? artImages : bagImages
+    if (targetImages.length === 0) {
+      setFormError('Yapay zekânın analiz etmesi için önce en az 1 fotoğraf ekleyin.')
+      return
+    }
+    if (!geminiKey) {
+      setShowGeminiSetup(true)
+      return
+    }
+
+    setFormError('')
+    setAiGenerating(true)
+    try {
+      const cover = targetImages[0]
+      const categories = mode === 'artwork' ? artCategories : bagCategories
+      const suggestion = await generateCatalogDetailsFromImage({
+        apiKey: geminiKey,
+        imageSource: cover.file || assetUrl(cover.src, previewOverrides),
+        categories,
+        mode,
+      })
+
+      if (mode === 'artwork') {
+        if (suggestion.title) setArtTitle(suggestion.title)
+        if (suggestion.category && artCategories.includes(suggestion.category)) {
+          setArtCategory(suggestion.category)
+        }
+        if (suggestion.dimensions) setArtDimensions(suggestion.dimensions)
+        if (suggestion.medium) setArtMedium(suggestion.medium)
+        if (suggestion.material) setArtPaper(suggestion.material)
+        if (suggestion.story) setArtStory(suggestion.story)
+      } else {
+        if (suggestion.title) setBagName(suggestion.title)
+        if (suggestion.category && bagCategories.includes(suggestion.category)) {
+          setBagCategory(suggestion.category)
+        }
+        if (suggestion.dimensions) setBagDimensions(suggestion.dimensions)
+        if (suggestion.material) setBagMaterial(suggestion.material)
+        if (suggestion.colorNote) setBagColor(suggestion.colorNote)
+        if (suggestion.care) setBagCare(suggestion.care)
+        if (suggestion.story) setBagDesc(suggestion.story)
+      }
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? `Yapay Zekâ Hatası: ${err.message}`
+          : 'Yapay zekâ içerik üretirken bir hata oluştu.'
+      )
+    } finally {
+      setAiGenerating(false)
+    }
+  }
+
+  const renderAiControls = (mode: 'artwork' | 'product', disabled: boolean) => (
+    <>
+      <button
+        type="button"
+        disabled={aiGenerating || disabled}
+        onClick={() => handleAiFill(mode)}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#8B5E3C]/40 bg-[#8B5E3C]/10 py-2 text-xs font-semibold text-[#734C30] transition-colors hover:bg-[#8B5E3C]/20 disabled:opacity-50"
+      >
+        <Sparkles className="h-3.5 w-3.5" />
+        {aiGenerating
+          ? 'Yapay Zekâ Açıklama Hazırlıyor...'
+          : 'Yapay Zekâ ile Fotoğraftan Doldur'}
+      </button>
+
+      {showGeminiSetup && (
+        <div className="space-y-2 rounded-xl border border-stone-200 bg-[#FAF8F5] p-3 text-xs">
+          <p className="text-stone-600">
+            Tek seferlik ücretsiz{' '}
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-[#8B5E3C] underline"
+            >
+              Google AI Studio Gemini API Anahtarı
+            </a>{' '}
+            girin (yalnızca tarayıcınızda saklanır):
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="password"
+              value={geminiKeyInput}
+              onChange={(e) => setGeminiKeyInput(e.target.value)}
+              placeholder="AIza..."
+              className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+            <button
+              type="button"
+              onClick={() => saveGeminiKey(geminiKeyInput)}
+              className="rounded-lg bg-[#8B5E3C] px-3 py-1.5 text-xs font-medium text-white"
+            >
+              Kaydet
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  )
 
   // Always load latest data directly from GitHub when authenticated
   useEffect(() => {
@@ -973,6 +1098,8 @@ export function AdminPanel({
                         onSetCover={(id) => setArtImages((prev) => promoteCover(prev, id))}
                       />
 
+                      {renderAiControls('artwork', artImageProcessing || artImages.length === 0)}
+
                       <button
                         type="submit"
                         disabled={artImageProcessing}
@@ -1286,6 +1413,8 @@ export function AdminPanel({
                         }
                         onSetCover={(id) => setBagImages((prev) => promoteCover(prev, id))}
                       />
+
+                      {renderAiControls('product', bagImageProcessing || bagImages.length === 0)}
 
                       <button
                         type="submit"
@@ -1647,6 +1776,52 @@ export function AdminPanel({
                     <Save className="h-4 w-4" />
                     {publishing ? 'Yayınlanıyor...' : 'Ayarları Kaydet ve Yayınla'}
                   </button>
+                </div>
+
+                <div className="rounded-xl border border-stone-200 bg-[#FAF8F5] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#8B5E3C]">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Yapay Zekâ İçerik Asistanı (Gemini)
+                    </span>
+                    {geminiKey && (
+                      <button
+                        type="button"
+                        onClick={() => saveGeminiKey('')}
+                        className="text-xs font-medium text-stone-500 hover:text-red-600"
+                      >
+                        Anahtarı Kaldır
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-stone-600">
+                    Fotoğraf yüklediğinizde başlık, teknik, malzeme ve satış metnini otomatik doldurmak için{' '}
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-[#8B5E3C] underline"
+                    >
+                      Google AI Studio
+                    </a>
+                    &apos;dan alacağınız ücretsiz anahtarı girebilirsiniz (yalnızca bu tarayıcıda saklanır).
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <input
+                      type="password"
+                      value={geminiKeyInput}
+                      onChange={(e) => setGeminiKeyInput(e.target.value)}
+                      placeholder={geminiKey ? 'Kayıtlı anahtar mevcut (değiştirmek için yazın)' : 'AIza...'}
+                      className="flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => saveGeminiKey(geminiKeyInput)}
+                      className="rounded-xl bg-[#1C1B1A] px-4 py-2 text-xs font-medium text-white hover:bg-[#8B5E3C]"
+                    >
+                      Kaydet
+                    </button>
+                  </div>
                 </div>
 
                 <div className="rounded-xl border border-stone-200 bg-[#FAF8F5] p-4">

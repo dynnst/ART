@@ -1,4 +1,4 @@
-import { ArrowDownRight, Palette, ShoppingBag } from 'lucide-react'
+import { ArrowDownRight, Palette, ShoppingBag, Sparkles } from 'lucide-react'
 import { assetUrl } from '../data/siteConfig'
 import { formatPrice } from './ShopSection'
 import type { Artwork, BagProduct, SiteConfig } from '../types'
@@ -8,6 +8,7 @@ interface HeroProps {
   featuredArtwork?: Artwork
   secondaryArtwork?: Artwork
   featuredProduct?: BagProduct
+  hasShopProducts?: boolean
   previewOverrides?: Record<string, string>
 }
 
@@ -16,6 +17,7 @@ export function Hero({
   featuredArtwork,
   secondaryArtwork,
   featuredProduct,
+  hasShopProducts = false,
   previewOverrides,
 }: HeroProps) {
   const productImg = featuredProduct?.images?.[0]
@@ -52,16 +54,26 @@ export function Hero({
               className="inline-flex items-center gap-2 rounded-full bg-[#1C1B1A] px-6 py-3 text-sm font-medium text-[#FAF8F5] transition-all hover:bg-[#8B5E3C]"
             >
               <Palette className="h-4 w-4" />
-              Karakalem Galerisi
+              Eserleri İncele
               <ArrowDownRight className="h-4 w-4" />
             </a>
-            <a
-              href="#cantalar"
-              className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-medium text-[#1C1B1A] transition-all hover:border-[#8B5E3C] hover:text-[#8B5E3C]"
-            >
-              <ShoppingBag className="h-4 w-4" />
-              Örme Çantaları Keşfet
-            </a>
+            {hasShopProducts ? (
+              <a
+                href="#cantalar"
+                className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-medium text-[#1C1B1A] transition-all hover:border-[#8B5E3C] hover:text-[#8B5E3C]"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                Mağaza Ürünlerini Keşfet
+              </a>
+            ) : (
+              <a
+                href="#onizleme"
+                className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-medium text-[#1C1B1A] transition-all hover:border-[#8B5E3C] hover:text-[#8B5E3C]"
+              >
+                <Sparkles className="h-4 w-4 text-[#8B5E3C]" />
+                Fotoğrafını Önizle
+              </a>
+            )}
           </div>
         </div>
 
