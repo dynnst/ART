@@ -17,6 +17,7 @@ import {
   productCategories as initialProductCategories,
 } from './data/products'
 import { siteConfig as initialSiteConfig } from './data/siteConfig'
+import { trackEvent } from './utils/analytics'
 import type { Artwork, BagProduct, SiteConfig } from './types'
 
 export interface StorefrontPayload {
@@ -76,6 +77,28 @@ export function App() {
     setShowAdmin(false)
   }
 
+  const handleSelectArtwork = useCallback((artwork: Artwork) => {
+    trackEvent('select_item', {
+      item_id: artwork.id,
+      item_name: artwork.title,
+      item_category: artwork.category,
+      price: artwork.price,
+      section: 'gallery',
+    })
+    setSelectedArtwork(artwork)
+  }, [])
+
+  const handleSelectProduct = useCallback((product: BagProduct) => {
+    trackEvent('select_item', {
+      item_id: product.id,
+      item_name: product.name,
+      item_category: product.category,
+      price: product.price,
+      section: 'shop',
+    })
+    setSelectedProduct(product)
+  }, [])
+
   if (showAdmin) {
     return (
       <AdminPanel
@@ -109,22 +132,22 @@ export function App() {
           categories={artworkCategories}
           config={config}
           previewOverrides={previewOverrides}
-          onSelectArtwork={setSelectedArtwork}
+          onSelectArtwork={handleSelectArtwork}
         />
         <ShopSection
           products={products}
           categories={productCategories}
           config={config}
           previewOverrides={previewOverrides}
-          onSelectProduct={setSelectedProduct}
+          onSelectProduct={handleSelectProduct}
         />
         <AboutAndContact
           config={config}
           artworks={artworks}
           products={products}
           previewOverrides={previewOverrides}
-          onSelectArtwork={setSelectedArtwork}
-          onSelectProduct={setSelectedProduct}
+          onSelectArtwork={handleSelectArtwork}
+          onSelectProduct={handleSelectProduct}
         />
       </main>
       <Footer config={config} onOpenAdmin={openAdmin} />

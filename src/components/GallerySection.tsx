@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Eye, Images, MessageCircle, ZoomIn } from 'lucide-react'
 import { assetUrl, buildWhatsAppLink } from '../data/siteConfig'
+import { trackEvent } from '../utils/analytics'
 import { formatPrice } from './ShopSection'
 import { getArtworkImages, type Artwork, type SiteConfig } from '../types'
 
@@ -56,7 +57,10 @@ export function GallerySection({
               <button
                 key={cat}
                 type="button"
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => {
+                  setActiveCategory(cat)
+                  trackEvent('filter_category', { section: 'gallery', category: cat })
+                }}
                 className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all sm:text-sm ${
                   isActive
                     ? 'bg-[#1C1B1A] text-[#FAF8F5]'
@@ -154,6 +158,14 @@ export function GallerySection({
                       )}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={() =>
+                        trackEvent('whatsapp_click', {
+                          source: 'gallery_card',
+                          item_name: art.title,
+                          item_category: art.category,
+                          price: art.price,
+                        })
+                      }
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1C1B1A] px-3 py-2 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />

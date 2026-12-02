@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
 import { getArtworkImages, type Artwork, type SiteConfig } from '../types'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
+import { trackEvent } from '../utils/analytics'
 import { formatPrice } from './ShopSection'
 
 interface LightboxModalProps {
@@ -216,6 +217,14 @@ export function LightboxModal({
               )}
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackEvent('whatsapp_click', {
+                  source: 'lightbox_modal',
+                  item_name: artwork.title,
+                  item_category: artwork.category,
+                  price: artwork.price,
+                })
+              }
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1B1A] px-5 py-3 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
             >
               <MessageCircle className="h-4 w-4" />

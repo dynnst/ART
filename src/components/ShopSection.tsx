@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ShoppingBag, MessageCircle, Eye, Images } from 'lucide-react'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
+import { trackEvent } from '../utils/analytics'
 import type { BagProduct, SiteConfig, StockStatus } from '../types'
 
 interface ShopSectionProps {
@@ -196,6 +197,14 @@ export function ShopSection({
                         )}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={() =>
+                          trackEvent('whatsapp_click', {
+                            source: 'shop_card',
+                            item_name: product.name,
+                            item_category: product.category,
+                            price: product.price,
+                          })
+                        }
                         className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1C1B1A] px-3 py-2 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />

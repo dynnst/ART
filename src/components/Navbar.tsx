@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Menu, X, MessageCircle } from 'lucide-react'
 import { InstagramIcon } from './Icons'
 import { buildWhatsAppLink } from '../data/siteConfig'
+import { trackEvent } from '../utils/analytics'
 import type { SiteConfig } from '../types'
 
 interface NavbarProps {
@@ -48,6 +49,7 @@ export function Navbar({ config }: NavbarProps) {
             target="_blank"
             rel="noreferrer"
             aria-label="Instagram"
+            onClick={() => trackEvent('instagram_click', { source: 'navbar' })}
             className="rounded-full p-2 text-stone-600 transition-colors hover:bg-stone-200/60 hover:text-[#1C1B1A]"
           >
             <InstagramIcon className="h-4 w-4" />
@@ -59,6 +61,7 @@ export function Navbar({ config }: NavbarProps) {
             )}
             target="_blank"
             rel="noreferrer"
+            onClick={() => trackEvent('whatsapp_click', { source: 'navbar' })}
             className="inline-flex items-center gap-2 rounded-full bg-[#1C1B1A] px-4 py-2 text-xs font-medium tracking-wide text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
           >
             <MessageCircle className="h-3.5 w-3.5" />
@@ -96,6 +99,7 @@ export function Navbar({ config }: NavbarProps) {
               )}
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackEvent('whatsapp_click', { source: 'navbar_mobile' })}
               className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-[#1C1B1A] px-4 py-2.5 text-sm font-medium text-[#FAF8F5]"
             >
               <MessageCircle className="h-4 w-4" />

@@ -3,6 +3,7 @@ import { X, MessageCircle, CheckCircle2, ShoppingBag } from 'lucide-react'
 import { InstagramIcon } from './Icons'
 import type { BagProduct, SiteConfig } from '../types'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
+import { trackEvent } from '../utils/analytics'
 import { formatPrice } from './ShopSection'
 
 interface ProductModalProps {
@@ -149,6 +150,14 @@ export function ProductModal({
               )}
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackEvent('whatsapp_click', {
+                  source: 'product_modal',
+                  item_name: product.name,
+                  item_category: product.category,
+                  price: product.price,
+                })
+              }
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1B1A] px-5 py-3 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#8B5E3C]"
             >
               <MessageCircle className="h-4 w-4" />
@@ -158,6 +167,12 @@ export function ProductModal({
               href={`https://instagram.com/${config.instagramHandle}`}
               target="_blank"
               rel="noreferrer"
+              onClick={() =>
+                trackEvent('instagram_click', {
+                  source: 'product_modal',
+                  item_name: product.name,
+                })
+              }
               className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-5 py-2.5 text-xs font-medium text-stone-700 transition-colors hover:border-stone-500"
             >
               <InstagramIcon className="h-4 w-4" />

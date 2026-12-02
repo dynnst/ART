@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Eye, Mail, MapPin, MessageCircle, Send, Phone, Shuffle } from 'lucide-react'
 import { InstagramIcon } from './Icons'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
+import { trackEvent } from '../utils/analytics'
 import { formatPrice } from './ShopSection'
 import { getArtworkImages, type Artwork, type BagProduct, type SiteConfig } from '../types'
 
@@ -108,6 +109,7 @@ export function AboutAndContact({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
+    trackEvent('whatsapp_click', { source: 'contact_form', item_category: topic })
     const text = `Merhaba, ben ${name || 'ziyaretçi'}. Konu: ${topic}. ${note}`
     window.open(
       buildWhatsAppLink(text, config.whatsappNumber),
@@ -265,6 +267,7 @@ export function AboutAndContact({
                 href={`https://instagram.com/${config.instagramHandle}`}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackEvent('instagram_click', { source: 'contact_section' })}
                 className="flex items-center gap-3 hover:text-white"
               >
                 <InstagramIcon className="h-4 w-4 text-[#C89B7B]" />
