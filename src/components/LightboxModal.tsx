@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
-import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  MessageCircle,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
 import { getArtworkImages, type Artwork, type SiteConfig } from '../types'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 import { trackEvent } from '../utils/analytics'
 import { formatPrice } from './ShopSection'
+import { ZoomableImage } from './ZoomableImage'
 
 interface LightboxModalProps {
   artwork: Artwork | null
@@ -22,13 +30,18 @@ export function LightboxModal({
   onClose,
   onNavigate,
 }: LightboxModalProps) {
-  const [zoomed, setZoomed] = useState(false)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
+  const [focusMode, setFocusMode] = useState(false)
 
   useEffect(() => {
-    setZoomed(false)
     setActiveImageIndex(0)
   }, [artwork?.id])
+
+  useEffect(() => {
+    if (!artwork) {
+      setFocusMode(false)
+    }
+  }, [artwork])
 
   useEffect(() => {
     if (!artwork) return
@@ -67,11 +80,11 @@ export function LightboxModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-3 backdrop-blur-md sm:p-6"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-y-auto rounded-2xl bg-[#FAF8F5] shadow-2xl lg:grid lg:grid-cols-12 lg:overflow-hidden"
+        className="relative flex max-h-[92vh] w-full max-w-6xl flex-col overflow-y-auto rounded-2xl border border-white/10 bg-[#FAF8F5] shadow-2xl lg:grid lg:grid-cols-12 lg:overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
@@ -79,32 +92,50 @@ export function LightboxModal({
           type="button"
           onClick={onClose}
           aria-label="Kapat"
-          className="absolute right-3 top-3 z-20 rounded-full bg-white/90 p-2 text-stone-700 shadow-sm transition-colors hover:bg-white hover:text-black"
+          className="absolute right-3 top-3 z-30 rounded-full bg-white/90 p-2 text-stone-700 shadow-sm transition-colors hover:bg-white hover:text-black"
         >
           <X className="h-5 w-5" />
         </button>
 
-        {/* Image viewport with zoom */}
-        <div className="relative flex shrink-0 flex-col items-center justify-center overflow-auto bg-[#171615] p-4 lg:col-span-8 lg:max-h-[92vh] lg:min-h-[540px]">
-          <img
-            src={assetUrl(currentImg, previewOverrides)}
-            alt={artwork.title}
-            onClick={() => setZoomed((z) => !z)}
-            className={`max-h-[62vh] cursor-zoom-in rounded-lg object-contain transition-transform duration-300 lg:max-h-[72vh] ${
-              zoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
-            }`}
-          />
+        {/* Image viewport with multi-level zoom & dark gallery backdrop */}
+        <div
+          className={`relative flex shrink-0 flex-col items-center justify-center overflow-hidden bg-[#0B0A0A] p-4 lg:max-h-[92vh] lg:min-h-[560px] ${
+            focusMode ? 'lg:col-span-12' : 'lg:col-span-8'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setFocusMode((prev) => !prev)}
+            title={focusMode ? 'Detayları Göster' : 'Sadece Görsel (Geniş Görünüm)'}
+            className="absolute left-3 top-3 z-20 hidden items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-[11px] font-medium text-stone-200 backdrop-blur-md transition-colors hover:bg-black/90 hover:text-white lg:inline-flex"
+          >
+            {focusMode ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5" />
+                Detayları Göster
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5" />
+                Geniş Görünüm
+              </>
+            )}
+          </button>
+
+          <div className="relative flex h-[48vh] w-full items-center justify-center sm:h-[56vh] lg:h-[74vh]">
+            <ZoomableImage
+              src={assetUrl(currentImg, previewOverrides)}
+              alt={artwork.title}
+            />
+          </div>
 
           {images.length > 1 && (
-            <div className="mt-3 flex max-w-full gap-2 overflow-x-auto px-2 py-1">
+            <div className="z-20 mt-3 flex max-w-full gap-2 overflow-x-auto px-2 py-1">
               {images.map((img, idx) => (
                 <button
                   key={`${img}-${idx}`}
                   type="button"
-                  onClick={() => {
-                    setActiveImageIndex(idx)
-                    setZoomed(false)
-                  }}
+                  onClick={() => setActiveImageIndex(idx)}
                   className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
                     activeImageIndex === idx
                       ? 'border-[#C89B7B] opacity-100'
@@ -121,31 +152,13 @@ export function LightboxModal({
             </div>
           )}
 
-          <div className="absolute bottom-4 left-4 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setZoomed((z) => !z)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-black/80"
-            >
-              {zoomed ? (
-                <>
-                  <ZoomOut className="h-3.5 w-3.5" /> Uzaklaştır
-                </>
-              ) : (
-                <>
-                  <ZoomIn className="h-3.5 w-3.5" /> Dokuyu Yakınlaştır
-                </>
-              )}
-            </button>
-          </div>
-
           {artworks.length > 1 && (
             <>
               <button
                 type="button"
                 onClick={() => onNavigate(prevArt)}
                 aria-label="Önceki çalışma"
-                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/80"
+                className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-white/15 bg-black/65 p-2 text-white backdrop-blur-sm transition-colors hover:bg-black/90"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -153,7 +166,7 @@ export function LightboxModal({
                 type="button"
                 onClick={() => onNavigate(nextArt)}
                 aria-label="Sonraki çalışma"
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/80"
+                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-white/15 bg-black/65 p-2 text-white backdrop-blur-sm transition-colors hover:bg-black/90"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -162,7 +175,8 @@ export function LightboxModal({
         </div>
 
         {/* Artwork details */}
-        <div className="flex min-h-0 flex-col justify-between p-6 lg:col-span-4 lg:max-h-[92vh] lg:overflow-y-auto lg:p-8">
+        {!focusMode && (
+          <div className="flex min-h-0 flex-col justify-between p-6 lg:col-span-4 lg:max-h-[92vh] lg:overflow-y-auto lg:p-8">
           <div>
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8B5E3C]">
               {artwork.category} • {artwork.year}
@@ -236,6 +250,7 @@ export function LightboxModal({
             </a>
           </div>
         </div>
+        )}
       </div>
     </div>
   )

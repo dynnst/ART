@@ -5,6 +5,7 @@ import type { BagProduct, SiteConfig } from '../types'
 import { buildWhatsAppLink, assetUrl } from '../data/siteConfig'
 import { trackEvent } from '../utils/analytics'
 import { formatPrice } from './ShopSection'
+import { ZoomableImage } from './ZoomableImage'
 
 interface ProductModalProps {
   product: BagProduct | null
@@ -45,33 +46,32 @@ export function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-3 backdrop-blur-md sm:p-6"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-y-auto rounded-2xl bg-[#FAF8F5] shadow-2xl md:grid md:grid-cols-12 md:overflow-hidden"
+        className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-y-auto rounded-2xl border border-white/10 bg-[#FAF8F5] shadow-2xl md:grid md:grid-cols-12 md:overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Kapat"
-          className="absolute right-3 top-3 z-20 rounded-full bg-white/90 p-2 text-stone-700 shadow-sm hover:bg-white hover:text-black"
+          className="absolute right-3 top-3 z-30 rounded-full bg-white/90 p-2 text-stone-700 shadow-sm hover:bg-white hover:text-black"
         >
           <X className="h-5 w-5" />
         </button>
 
         {/* Product image */}
-        <div className="flex shrink-0 flex-col bg-stone-100 p-4 md:col-span-6 md:max-h-[92vh]">
-          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#F5F2EC]">
+        <div className="flex shrink-0 flex-col bg-[#0B0A0A] p-4 md:col-span-6 md:max-h-[92vh]">
+          <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#0B0A0A]">
             {currentImg ? (
-              <img
+              <ZoomableImage
                 src={assetUrl(currentImg, previewOverrides)}
                 alt={product.name}
-                className="h-full w-full object-contain p-2"
               />
             ) : (
-              <ShoppingBag className="h-10 w-10 text-stone-300" />
+              <ShoppingBag className="h-10 w-10 text-stone-500" />
             )}
           </div>
 
