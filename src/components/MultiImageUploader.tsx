@@ -1,4 +1,4 @@
-import { Star, Upload, X } from 'lucide-react'
+import { Star, Upload, Wand2, X } from 'lucide-react'
 import { assetUrl } from '../data/siteConfig'
 
 export interface ImageDraft {
@@ -15,11 +15,13 @@ interface MultiImageUploaderProps {
   onAddFiles: (files: FileList) => void
   onRemove: (id: string) => void
   onSetCover: (id: string) => void
+  onAiBackground?: (id: string) => void
+  aiEditingImageId?: string | null
 }
 
 /**
  * Reusable multi-image uploader supporting multiple file selection,
- * cover photo selection, and individual image removal.
+ * cover photo selection, AI background studio cleanup, and individual removal.
  */
 export function MultiImageUploader({
   images,
@@ -29,6 +31,8 @@ export function MultiImageUploader({
   onAddFiles,
   onRemove,
   onSetCover,
+  onAiBackground,
+  aiEditingImageId,
 }: MultiImageUploaderProps) {
   return (
     <div className="space-y-2.5">
@@ -78,6 +82,25 @@ export function MultiImageUploader({
               >
                 <X className="h-3 w-3" />
               </button>
+
+              {onAiBackground && (
+                <button
+                  type="button"
+                  disabled={Boolean(aiEditingImageId)}
+                  onClick={() => onAiBackground(img.id)}
+                  title="Bu fotoğrafın arka planını yapay zekâ ile düzenle"
+                  className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-[#1C1B1A]/85 px-2 py-0.5 text-[10px] font-medium text-white shadow-sm backdrop-blur-sm transition-colors hover:bg-[#8B5E3C] disabled:opacity-60"
+                >
+                  <Wand2 className="h-2.5 w-2.5" />
+                  {aiEditingImageId === img.id ? 'Düzenleniyor...' : 'Arka Plan'}
+                </button>
+              )}
+
+              {aiEditingImageId === img.id && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/45 px-2 text-center text-[11px] font-medium text-white backdrop-blur-[1px]">
+                  Arka plan yenileniyor...
+                </div>
+              )}
             </div>
           ))}
         </div>

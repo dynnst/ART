@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   Settings,
@@ -17,6 +18,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Wand2,
   X,
 } from 'lucide-react'
 import artworksJson from '../data/artworks.json'
@@ -41,7 +43,10 @@ import {
 import { processImageForWeb } from '../utils/imageProcessor'
 import {
   AiApiKeyError,
+  BACKGROUND_PRESET_OPTIONS,
+  enhanceImageBackgroundWithAi,
   generateCatalogDetailsFromImage,
+  type BackgroundStylePreset,
 } from '../utils/aiAssist'
 import { MultiImageUploader, type ImageDraft } from './MultiImageUploader'
 
@@ -200,6 +205,14 @@ export function AdminPanel({
   const [geminiKeyInput, setGeminiKeyInput] = useState('')
   const [showGeminiSetup, setShowGeminiSetup] = useState(false)
   const [aiGenerating, setAiGenerating] = useState(false)
+  const [bgPreset, setBgPreset] = useState<BackgroundStylePreset>('auto')
+  const [bgCustomNote, setBgCustomNote] = useState('')
+  const [aiBgEditingId, setAiBgEditingId] = useState<string | null>(null)
+  const [bgUndoState, setBgUndoState] = useState<{
+    mode: 'artwork' | 'product'
+    draftId: string
+    previousDraft: ImageDraft
+  } | null>(null)
   const [formError, setFormError] = useState('')
   const [publishing, setPublishing] = useState(false)
   const [publishStatus, setPublishStatus] = useState('')
@@ -275,11 +288,96 @@ export function AdminPanel({
     }
   }
 
+  const handleAiBackground = async (
+    mode: 'artwork' | 'product',
+    targetDraftId?: string
+  ) => {
+    const targetImages = mode === 'artwork' ? artImages : bagImages
+    if (targetImages.length === 0) {
+      setFormError('Arka planı düzenlemek için önce en az 1 fotoğraf ekleyin.')
+      return
+    }
+    if (!geminiKey) {
+      setShowGeminiSetup(true)
+      return
+    }
+
+    const targetDraft =
+      (targetDraftId && targetImages.find((img) => img.id === targetDraftId)) ||
+      targetImages[0]
+    if (!targetDraft) return
+
+    setFormError('')
+    setAiBgEditingId(targetDraft.id)
+    try {
+      const enhancedFile = await enhanceImageBackgroundWithAi({
+        apiKey: geminiKey,
+        imageSource: targetDraft.file || assetUrl(targetDraft.src, previewOverrides),
+        mode,
+        category: mode === 'artwork' ? artCategory : bagCategory,
+        title: (mode === 'artwork' ? artTitle : bagName).trim() || undefined,
+        stylePreset: bgPreset,
+        customInstruction: bgCustomNote,
+      })
+
+      const newBlobUrl = URL.createObjectURL(enhancedFile)
+      createdBlobUrlsRef.current.add(newBlobUrl)
+
+      setBgUndoState({
+        mode,
+        draftId: targetDraft.id,
+        previousDraft: targetDraft,
+      })
+
+      const updatedDraft: ImageDraft = {
+        id: targetDraft.id,
+        src: newBlobUrl,
+        file: enhancedFile,
+      }
+
+      if (mode === 'artwork') {
+        setArtImages((prev) =>
+          prev.map((img) => (img.id === targetDraft.id ? updatedDraft : img))
+        )
+      } else {
+        setBagImages((prev) =>
+          prev.map((img) => (img.id === targetDraft.id ? updatedDraft : img))
+        )
+      }
+    } catch (err) {
+      if (err instanceof AiApiKeyError) {
+        setShowGeminiSetup(true)
+      }
+      setFormError(
+        err instanceof Error
+          ? `Yapay Zekâ Arka Plan Hatası: ${err.message}`
+          : 'Arka plan düzenlenirken bir hata oluştu.'
+      )
+    } finally {
+      setAiBgEditingId(null)
+    }
+  }
+
+  const handleUndoAiBackground = () => {
+    if (!bgUndoState) return
+    const { mode, draftId, previousDraft } = bgUndoState
+    if (mode === 'artwork') {
+      setArtImages((prev) =>
+        prev.map((img) => (img.id === draftId ? previousDraft : img))
+      )
+    } else {
+      setBagImages((prev) =>
+        prev.map((img) => (img.id === draftId ? previousDraft : img))
+      )
+    }
+    setBgUndoState(null)
+  }
+
   const renderAiControls = (mode: 'artwork' | 'product', disabled: boolean) => (
-    <div className="space-y-1.5">
+    <div className="space-y-2.5">
       <button
         type="button"
-        disabled={aiGenerating || disabled}
+        disabled={aiGenerating || Boolean(aiBgEditingId) || disabled}
         onClick={() => handleAiFill(mode)}
         className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#8B5E3C]/40 bg-[#8B5E3C]/10 py-2 text-xs font-semibold text-[#734C30] transition-colors hover:bg-[#8B5E3C]/20 disabled:opacity-50"
       >
@@ -288,6 +386,71 @@ export function AdminPanel({
           ? 'Yapay Zekâ Açıklama Hazırlıyor...'
           : 'Yapay Zekâ ile Fotoğraftan Doldur'}
       </button>
+
+      <div className="space-y-2 rounded-xl border border-stone-200 bg-[#FAF8F5] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-800">
+            <Wand2 className="h-3.5 w-3.5 text-[#8B5E3C]" />
+            Stüdyo Arka Plan Düzenleyici (AI)
+          </span>
+          <span className="text-[10px] text-stone-500">Ürünü korur</span>
+        </div>
+        <p className="text-[11px] leading-relaxed text-stone-500">
+          Kötü veya kalabalık arka planı temizler, eserinize yakışan temiz stüdyo fonu
+          oluşturur. Her fotoğrafın sağ altındaki <strong>Arka Plan</strong>{' '}
+          butonundan da çalıştırabilirsiniz.
+        </p>
+
+        <div className="flex flex-wrap gap-1.5">
+          {BACKGROUND_PRESET_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setBgPreset(opt.id)}
+              title={opt.description}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                bgPreset === opt.id
+                  ? 'bg-[#1C1B1A] text-white'
+                  : 'border border-stone-200 bg-white text-stone-600 hover:border-[#8B5E3C]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <input
+          type="text"
+          value={bgCustomNote}
+          onChange={(e) => setBgCustomNote(e.target.value)}
+          placeholder='İsteğe bağlı not (örn. "arkadaki eşyaları kaldır, keten zemin yap")'
+          className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-stone-700 placeholder:text-stone-400 focus:border-[#8B5E3C] focus:outline-none"
+        />
+
+        <button
+          type="button"
+          disabled={aiGenerating || Boolean(aiBgEditingId) || disabled}
+          onClick={() => handleAiBackground(mode)}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C1B1A] py-2 text-xs font-medium text-white transition-colors hover:bg-[#8B5E3C] disabled:opacity-50"
+        >
+          <Wand2 className="h-3.5 w-3.5" />
+          {aiBgEditingId
+            ? 'Arka Plan Yenileniyor (10-20 sn)...'
+            : 'Kapak Arka Planını Düzenle'}
+        </button>
+
+        {bgUndoState?.mode === mode && (
+          <button
+            type="button"
+            onClick={handleUndoAiBackground}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white py-1.5 text-[11px] font-medium text-stone-700 transition-colors hover:bg-stone-100"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Geri Al (Orijinal Fotoğrafa Dön)
+          </button>
+        )}
+      </div>
+
       {geminiKey && !showGeminiSetup && (
         <div className="text-right">
           <button
@@ -496,6 +659,7 @@ export function AdminPanel({
     setArtStory('')
     setArtCommission(true)
     setArtImages([])
+    setBgUndoState(null)
     setFormError('')
   }
 
@@ -511,6 +675,7 @@ export function AdminPanel({
     setArtStory(item.story)
     setArtCommission(Boolean(item.availableForCommission))
     setArtImages(toImageDrafts(getArtworkImages(item), pendingFilesByUrl))
+    setBgUndoState(null)
     setFormError('')
   }
 
@@ -570,6 +735,7 @@ export function AdminPanel({
     setBagCare('')
     setBagDesc('')
     setBagImages([])
+    setBgUndoState(null)
     setFormError('')
   }
 
@@ -585,6 +751,7 @@ export function AdminPanel({
     setBagCare(item.care)
     setBagDesc(item.description)
     setBagImages(toImageDrafts(item.images || [], pendingFilesByUrl))
+    setBgUndoState(null)
     setFormError('')
   }
 
@@ -1113,13 +1280,15 @@ export function AdminPanel({
                           setArtImages((prev) => prev.filter((img) => img.id !== id))
                         }
                         onSetCover={(id) => setArtImages((prev) => promoteCover(prev, id))}
+                        onAiBackground={(id) => handleAiBackground('artwork', id)}
+                        aiEditingImageId={aiBgEditingId}
                       />
 
                       {renderAiControls('artwork', artImageProcessing || artImages.length === 0)}
 
                       <button
                         type="submit"
-                        disabled={artImageProcessing}
+                        disabled={artImageProcessing || Boolean(aiBgEditingId)}
                         className="w-full rounded-full bg-[#1C1B1A] py-2.5 text-sm font-medium text-white hover:bg-[#8B5E3C] disabled:opacity-60"
                       >
                         {editingArtId ? 'Değişikliği Güncelle' : 'Listeye Ekle'}
@@ -1429,13 +1598,15 @@ export function AdminPanel({
                           setBagImages((prev) => prev.filter((img) => img.id !== id))
                         }
                         onSetCover={(id) => setBagImages((prev) => promoteCover(prev, id))}
+                        onAiBackground={(id) => handleAiBackground('product', id)}
+                        aiEditingImageId={aiBgEditingId}
                       />
 
                       {renderAiControls('product', bagImageProcessing || bagImages.length === 0)}
 
                       <button
                         type="submit"
-                        disabled={bagImageProcessing}
+                        disabled={bagImageProcessing || Boolean(aiBgEditingId)}
                         className="w-full rounded-full bg-[#1C1B1A] py-2.5 text-sm font-medium text-white hover:bg-[#8B5E3C] disabled:opacity-60"
                       >
                         {editingBagId ? 'Ürünü Güncelle' : 'Ürünü Listeye Ekle'}
